@@ -156,13 +156,13 @@ Describe 'New-InstallerRunRecord and Format-InstallerResultLine (review finding 
     # wgt-gq8.42: which engine was asked for, which installed, and why a fallback happened.
     It 'Records the install engine: <Case>' -ForEach @(
         @{ Case = 'winget.exe, by default'; Record = $null; Requested = 'Cli'; Used = 'Cli'; ModuleVersion = $null; Fallback = $null }
-        @{ Case = 'the module'; Record = 'module'; Requested = 'WinGetClient'; Used = 'WinGetClient'; ModuleVersion = '1.29.380'; Fallback = $null }
+        @{ Case = 'the module'; Record = 'module'; Requested = 'WinGetClient'; Used = 'WinGetClient'; ModuleVersion = '1.30.320'; Fallback = $null }
         @{ Case = 'a fall back to winget.exe'; Record = 'fallback'; Requested = 'WinGetClient'; Used = 'Cli'; ModuleVersion = $null; Fallback = 'the module is not ready: its SHA256 pin is not set in this build' }
     ) {
         $savedEngineRecord = $script:InstallEngineRecord
         try {
             $script:InstallEngineRecord = switch ($Record) {
-                'module' { New-InstallEngineRecord -Requested WinGetClient -Used WinGetClient -Module ([pscustomobject]@{ Version = '1.29.380'; Sha256 = 'AB' * 32 }) -EngineVersion 'v1.29.380' }
+                'module' { New-InstallEngineRecord -Requested WinGetClient -Used WinGetClient -Module ([pscustomobject]@{ Version = '1.30.320'; Sha256 = 'AB' * 32 }) -EngineVersion 'v1.30.320' }
                 'fallback' { New-InstallEngineRecord -Requested WinGetClient -Used Cli -FallbackReason 'the module is not ready: its SHA256 pin is not set in this build' }
                 default { $null }
             }
@@ -181,7 +181,7 @@ Describe 'New-InstallerRunRecord and Format-InstallerResultLine (review finding 
         if ($ModuleVersion) {
             @($json.installEngine.module.PSObject.Properties.Name) | Should -Be @('name', 'version', 'sha256', 'engineVersion')
             $json.installEngine.module.name | Should -Be 'Microsoft.WinGet.Client'
-            $json.installEngine.module.engineVersion | Should -Be 'v1.29.380'
+            $json.installEngine.module.engineVersion | Should -Be 'v1.30.320'
         }
         $json.schemaVersion | Should -Be 1
     }

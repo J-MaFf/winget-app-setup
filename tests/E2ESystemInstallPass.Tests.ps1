@@ -723,7 +723,7 @@ Describe 'The SYSTEM pass with the Microsoft.WinGet.Client engine' {
 
         @($rows | ForEach-Object { $_.Assertion }) | Should -Be @('Wrapper passed the engine request', 'WinGet client module verified as SYSTEM', 'Installs ran through Microsoft.WinGet.Client')
         @($rows | Where-Object Result -EQ 'FAIL') | Should -BeNullOrEmpty
-        $rows[2].Detail | Should -BeLike 'Install engine: Microsoft.WinGet.Client 1.29.380 (*; Install-WinGetPackage for: 7zip.7zip, *; last-run.json installEngine.used WinGetClient'
+        $rows[2].Detail | Should -BeLike 'Install engine: Microsoft.WinGet.Client 1.30.320 (*; Install-WinGetPackage for: 7zip.7zip, *; last-run.json installEngine.used WinGetClient'
     }
 
     It 'Fails a run that fell back to winget.exe, saying why' {
@@ -748,7 +748,7 @@ Describe 'The SYSTEM pass with the Microsoft.WinGet.Client engine' {
         @{ Case = 'a run where one app still went through winget.exe'; Edit = 'wingetexe'; Expected = "1 '> winget install' line(s)*" }
         @{ Case = 'a last-run.json that says winget.exe installed'; Edit = 'record'; Expected = "*last-run.json says installEngine.used 'Cli'*" }
         @{ Case = 'a last-run.json from an installer without the engine'; Edit = 'norecord'; Expected = '*last-run.json has no installEngine*' }
-        @{ Case = 'a module at another version'; Edit = 'version'; Expected = '*not the pinned 1.29.380*' }
+        @{ Case = 'a module at another version'; Edit = 'version'; Expected = '*not the pinned 1.30.320*' }
         @{ Case = 'a removed app the module did not install'; Edit = 'missing'; Expected = "*no '> Install-WinGetPackage -Id <id>' line for Git.Git*" }
     ) {
         $transcriptText = [string](Get-Content -Raw -LiteralPath (Join-Path $script:RepoRoot 'tests/fixtures/e2e/system-winget-client-transcript.txt'))
@@ -757,7 +757,7 @@ Describe 'The SYSTEM pass with the Microsoft.WinGet.Client engine' {
             'wingetexe' { $transcriptText = $transcriptText.Replace('  > Install-WinGetPackage -Id Git.Git -Source', '  > winget install -e --id Git.Git --scope machine -Source') }
             'record' { $record.installEngine.used = 'Cli' }
             'norecord' { $record.PSObject.Properties.Remove('installEngine') }
-            'version' { $transcriptText = $transcriptText.Replace('Install engine: Microsoft.WinGet.Client 1.29.380 (', 'Install engine: Microsoft.WinGet.Client 1.28.240 (') }
+            'version' { $transcriptText = $transcriptText.Replace('Install engine: Microsoft.WinGet.Client 1.30.320 (', 'Install engine: Microsoft.WinGet.Client 1.28.240 (') }
             'missing' { $transcriptText = $transcriptText.Replace('  > Install-WinGetPackage -Id Git.Git -Source', '  installed Git.Git -Source') }
         }
         $transcript = [pscustomobject]@{ Name = 'install-20261006-061430.log'; Parsed = (ConvertFrom-InstallTranscript -Content $transcriptText) }
@@ -782,7 +782,7 @@ Describe 'The SYSTEM pass with the Microsoft.WinGet.Client engine' {
         $row = (Get-EngineRows -Transcript $transcript) | Where-Object Assertion -EQ 'WinGet client module verified as SYSTEM'
 
         $row.Result | Should -Be 'FAIL'
-        $row.Detail | Should -BeLike "*(expected Microsoft.WinGet.Client 1.29.380, SHA256 $($script:Pin.Sha256))"
+        $row.Detail | Should -BeLike "*(expected Microsoft.WinGet.Client 1.30.320, SHA256 $($script:Pin.Sha256))"
     }
 
     It 'Passes a second run that took the module from the cache, and fails one that downloaded it again' {

@@ -15,7 +15,7 @@ BeforeAll {
         param (
             [Parameter(Mandatory = $true)][string]$Path,
             [string]$Id = 'Microsoft.WinGet.Client',
-            [string]$Version = '1.29.380',
+            [string]$Version = '1.30.320',
             [string[]]$Architectures = @('x64', 'x86', 'arm64'),
             [string[]]$ExtraEntries = @(),
             [switch]$NoNuspec
@@ -61,7 +61,7 @@ BeforeAll {
         $pin = Get-WingetClientModulePin
         $pin.Size = (Get-Item -LiteralPath $Path).Length
         $pin.Sha256 = (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash
-        $pin.PackageUrl = 'https://www.powershellgallery.test/api/v2/package/Microsoft.WinGet.Client/1.29.380'
+        $pin.PackageUrl = 'https://www.powershellgallery.test/api/v2/package/Microsoft.WinGet.Client/1.30.320'
         return $pin
     }
 
@@ -190,12 +190,12 @@ Describe 'Expand-WingetClientModulePackage' {
     }
 
     It 'Refuses a package whose .nuspec names <Case>' -ForEach @(
-        @{ Case = 'another package'; Id = 'Contoso.Client'; Version = '1.29.380' }
+        @{ Case = 'another package'; Id = 'Contoso.Client'; Version = '1.30.320' }
         @{ Case = 'another version'; Id = 'Microsoft.WinGet.Client'; Version = '1.29.381' }
     ) {
         $package = New-TestWingetClientPackage -Path (Join-Path $script:root 'p.nupkg') -Id $Id -Version $Version
 
-        { Expand-TestPackage -PackagePath $package -Destination $script:destination } | Should -Throw "*names $Id $Version, not Microsoft.WinGet.Client 1.29.380*"
+        { Expand-TestPackage -PackagePath $package -Destination $script:destination } | Should -Throw "*names $Id $Version, not Microsoft.WinGet.Client 1.30.320*"
     }
 
     It 'Refuses a package without a .nuspec' {
@@ -270,7 +270,7 @@ Describe 'Initialize-WingetClientModule' {
 
         $result.Ready | Should -BeTrue
         $result.Source | Should -Be 'Download'
-        $result.Version | Should -Be '1.29.380'
+        $result.Version | Should -Be '1.30.320'
         $result.Sha256 | Should -Be $script:pin.Sha256
         $result.Architecture | Should -Be 'x64'
         $result.Directory | Should -Be $script:stagingDirectories[0]
@@ -288,8 +288,8 @@ Describe 'Initialize-WingetClientModule' {
         # Each pinned signed file, with this architecture's native files.
         Should -Invoke Get-AuthenticodeSignature -Times @($script:pin.SignedFiles).Count -Exactly
         Should -Invoke Get-AuthenticodeSignature -Times 1 -Exactly -ParameterFilter { "$LiteralPath".Replace('\', '/') -like '*/SharedDependencies/x64/WindowsPackageManager.dll' }
-        @($script:lines | Where-Object { $_ -match 'WinGet client module:' }) | Should -Be @("OK: WinGet client module: ready - Microsoft.WinGet.Client 1.29.380, SHA256 $($script:pin.Sha256), downloaded from the PowerShell Gallery.")
-        $script:lines | Should -Contain 'INFO: Downloading Microsoft.WinGet.Client 1.29.380 from the PowerShell Gallery...'
+        @($script:lines | Where-Object { $_ -match 'WinGet client module:' }) | Should -Be @("OK: WinGet client module: ready - Microsoft.WinGet.Client 1.30.320, SHA256 $($script:pin.Sha256), downloaded from the PowerShell Gallery.")
+        $script:lines | Should -Contain 'INFO: Downloading Microsoft.WinGet.Client 1.30.320 from the PowerShell Gallery...'
     }
 
     # A standard user can fill the cache folder before an elevated run first locks it (wgt-gq8.46
@@ -325,7 +325,7 @@ Describe 'Initialize-WingetClientModule' {
         $result.Ready | Should -BeTrue
         $result.Source | Should -Be 'Cache'
         Should -Invoke Invoke-WebRequest -Times 0 -Exactly
-        @($script:lines | Where-Object { $_ -match 'WinGet client module:' }) | Should -Be @("OK: WinGet client module: ready - Microsoft.WinGet.Client 1.29.380, SHA256 $($script:pin.Sha256), from the cache.")
+        @($script:lines | Where-Object { $_ -match 'WinGet client module:' }) | Should -Be @("OK: WinGet client module: ready - Microsoft.WinGet.Client 1.30.320, SHA256 $($script:pin.Sha256), from the cache.")
     }
 
     It 'Removes a link planted as the cache folder, without touching or locking its target, and caches in a real folder' {
@@ -584,7 +584,7 @@ Describe 'build/Set-WingetClientModulePin.ps1' {
     It 'Writes nothing when a pin line is missing or repeated' {
         $copy = Join-Path $TestDrive 'WingetClientModule-twice.ps1'
         $text = [System.IO.File]::ReadAllText((Join-Path $script:RepoRoot 'WingetAppSetup/Private/WingetClientModule.ps1'))
-        $text = $text.Replace("        Size              = 21025850", "        Size              = 21025850`n        Size              = 1")
+        $text = $text.Replace("        Size              = 22398006", "        Size              = 22398006`n        Size              = 1")
         [System.IO.File]::WriteAllText($copy, $text)
 
         { Set-WingetClientModulePinValue -Path $copy -Version '1.30.120' -Size 123 -Sha256 ('ab' * 32) } | Should -Throw "*has 2 'Size = ...' lines, not 1; nothing was written*"

@@ -2426,7 +2426,7 @@ Describe 'Initialize-Winget as SYSTEM with the Microsoft.WinGet.Client engine (w
         $script:engineReady = $true
         Mock Initialize-WingetClientEngine {
             if ($script:engineReady) {
-                $script:WingetClientEngine = [pscustomobject]@{ Module = [pscustomobject]@{ Version = '1.29.380'; Architecture = 'x64'; Directory = $null }; EngineVersion = 'v1.29.380'; PowerShellVersion = '7.6.6'; Architecture = 'X64' }
+                $script:WingetClientEngine = [pscustomobject]@{ Module = [pscustomobject]@{ Version = '1.30.320'; Architecture = 'x64'; Directory = $null }; EngineVersion = 'v1.30.320'; PowerShellVersion = '7.6.6'; Architecture = 'X64' }
                 $script:InstallEngineRecord = New-InstallEngineRecord -Requested WinGetClient -Used WinGetClient
                 return [pscustomobject]@{ Ready = $true; Reason = $null }
             }
@@ -2451,7 +2451,7 @@ Describe 'Initialize-Winget as SYSTEM with the Microsoft.WinGet.Client engine (w
         Should -Invoke Test-MachineWingetAvailable -Times 1 -Exactly -ParameterFilter { $NotRequired }
         Should -Invoke Invoke-WingetSourceProbe -Times 0 -Exactly
         @($script:log | Where-Object { $_ -like 'INFO: Install engine: *' }) | Should -HaveCount 1
-        ($script:log -join "`n") | Should -Match 'INFO: Install engine: Microsoft\.WinGet\.Client 1\.29\.380 \(WinGet engine v1\.29\.380, PowerShell 7\.6\.6 x64; engine log folder '
+        ($script:log -join "`n") | Should -Match 'INFO: Install engine: Microsoft\.WinGet\.Client 1\.30\.320 \(WinGet engine v1\.30\.320, PowerShell 7\.6\.6 x64; engine log folder '
     }
 
     It 'Is ready with the module when no winget.exe starts, and warns that Winget-AutoUpdate needs one' {
@@ -2500,7 +2500,7 @@ Describe 'Initialize-Winget as SYSTEM with the Microsoft.WinGet.Client engine (w
 
         Should -Invoke Initialize-WingetClientEngine -Times 0 -Exactly
         Should -Invoke Test-MachineWingetAvailable -Times 1 -Exactly -ParameterFilter { $WhatIf }
-        $script:log | Should -Contain 'INFO: [DRY-RUN] A real run would install the apps with Microsoft.WinGet.Client 1.29.380 (pinned), downloading it from the PowerShell Gallery unless it is cached, and would use winget.exe if it is not ready.'
+        $script:log | Should -Contain 'INFO: [DRY-RUN] A real run would install the apps with Microsoft.WinGet.Client 1.30.320 (pinned), downloading it from the PowerShell Gallery unless it is cached, and would use winget.exe if it is not ready.'
     }
 
     It 'Ignores the request in a run that is not SYSTEM' {

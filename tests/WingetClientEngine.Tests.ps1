@@ -2,7 +2,7 @@
 # Tests for WingetAppSetup/Private/WingetClientEngine.ps1 (wgt-gq8.42): the opt-in
 # Microsoft.WinGet.Client engine of runs as SYSTEM. The request protocol is read from the sample
 # results in tests/fixtures/winget-client, and run end to end against a stand-in
-# Microsoft.WinGet.Client 1.29.380 module in TestDrive, by a real child pwsh under the real
+# Microsoft.WinGet.Client 1.30.320 module in TestDrive, by a real child pwsh under the real
 # Invoke-ExternalProcess.
 
 BeforeAll {
@@ -46,7 +46,7 @@ BeforeAll {
         [pscustomobject]@{
             Ready           = $true
             Reason          = $null
-            Version         = '1.29.380'
+            Version         = '1.30.320'
             Sha256          = 'AB' * 32
             Source          = 'Download'
             Directory       = $Directory
@@ -79,7 +79,7 @@ BeforeAll {
 
     function Set-TestEngineActive {
         param ($Module = (New-TestClientModule))
-        $script:WingetClientEngine = [pscustomobject]@{ Module = $Module; EngineVersion = 'v1.29.380'; PowerShellVersion = '7.6.6'; Architecture = 'X64' }
+        $script:WingetClientEngine = [pscustomobject]@{ Module = $Module; EngineVersion = 'v1.30.320'; PowerShellVersion = '7.6.6'; Architecture = 'X64' }
     }
 }
 
@@ -129,12 +129,12 @@ Describe 'Get-SystemInstallEngineRequest (WINGET_APP_SETUP_SYSTEM_ENGINE)' {
 Describe 'ConvertFrom-WingetClientResponse' {
     It 'Reads the last result line' {
         $first = '{"protocol":1,"operation":"Version","stage":"call","ok":true,"version":"v1.0.0"}'
-        $last = '{"protocol":1,"operation":"Version","stage":"call","ok":true,"version":"v1.29.380"}'
+        $last = '{"protocol":1,"operation":"Version","stage":"call","ok":true,"version":"v1.30.320"}'
 
-        $parsed = ConvertFrom-WingetClientResponse -StandardOutput @('Microsoft.WinGet.Client Version: v1.29.380', "WINGET-CLIENT-RESULT $first", 'WARNING: something', "WINGET-CLIENT-RESULT $last") -ExitCode 0
+        $parsed = ConvertFrom-WingetClientResponse -StandardOutput @('Microsoft.WinGet.Client Version: v1.30.320', "WINGET-CLIENT-RESULT $first", 'WARNING: something', "WINGET-CLIENT-RESULT $last") -ExitCode 0
 
         $parsed.ProtocolError | Should -BeNullOrEmpty
-        $parsed.Response.version | Should -Be 'v1.29.380'
+        $parsed.Response.version | Should -Be 'v1.30.320'
     }
 
     It 'Is a protocol error when <Case>' -ForEach @(
@@ -339,7 +339,7 @@ Describe 'Invoke-WingetClientRequest' {
         $parameters = Get-ClientRequestParameter -ArgumentList $script:arguments
         @($parameters.Keys | Sort-Object) | Should -Be @('ExpectedVersion', 'InstallerType', 'Log', 'Mode', 'ModuleManifest', 'Operation', 'PackageId')
         $parameters.ModuleManifest | Should -Be $module.ManifestPath
-        $parameters.ExpectedVersion | Should -Be '1.29.380'
+        $parameters.ExpectedVersion | Should -Be '1.30.320'
         $parameters.Operation | Should -Be 'Install'
         $parameters.PackageId | Should -Be 'Contoso.App'
         $parameters.Mode | Should -Be 'Silent'
@@ -365,7 +365,7 @@ Describe 'Invoke-WingetClientRequest' {
     # -EncodedCommand (UTF-16, then base64) makes about 18,000.
     It 'Stays well inside the Windows command-line limit with long paths and ids' {
         $long = 'C:\ProgramData\winget-app-setup\' + ('x' * 220)
-        $arguments = Get-WingetClientRequestArgument -Parameters ([ordered]@{ ModuleManifest = "$long\Microsoft.WinGet.Client.psd1"; ExpectedVersion = '1.29.380'; Operation = 'Install'; PackageId = ('Contoso.' + ('a' * 120)); Mode = 'Default'; InstallerType = 'burn'; Log = "$long\winget-install.log" })
+        $arguments = Get-WingetClientRequestArgument -Parameters ([ordered]@{ ModuleManifest = "$long\Microsoft.WinGet.Client.psd1"; ExpectedVersion = '1.30.320'; Operation = 'Install'; PackageId = ('Contoso.' + ('a' * 120)); Mode = 'Default'; InstallerType = 'burn'; Log = "$long\winget-install.log" })
 
         $length = 'C:\Program Files\PowerShell\7\pwsh.exe'.Length + 3 + (ConvertTo-ProcessArgumentString -ArgumentList $arguments).Length
         $length | Should -BeLessThan 26000
@@ -563,7 +563,7 @@ Describe 'Test-WingetClientEngineLaunchable' {
             $script:runIndex++
             $run
         }
-        $script:versionJson = '{"protocol":1,"operation":"Version","stage":"call","ok":true,"version":"v1.29.380"}'
+        $script:versionJson = '{"protocol":1,"operation":"Version","stage":"call","ok":true,"version":"v1.30.320"}'
     }
 
     AfterEach {
@@ -576,7 +576,7 @@ Describe 'Test-WingetClientEngineLaunchable' {
         $result = Test-WingetClientEngineLaunchable -Attempts 6 -RetryDelaySeconds 15
 
         $result.Launchable | Should -BeTrue
-        $result.Version | Should -Be 'v1.29.380'
+        $result.Version | Should -Be 'v1.30.320'
         $result.Attempts | Should -Be 1
         Should -Invoke Invoke-ExternalProcess -Times 1 -Exactly -ParameterFilter { $TimeoutSeconds -eq 60 -and (Get-ClientRequestText -ArgumentList $ArgumentList) -eq '-Operation Version' }
     }
@@ -649,22 +649,22 @@ Describe 'Initialize-WingetClientEngine' {
         $result = Initialize-WingetClientEngine
 
         $result.Ready | Should -BeTrue
-        $result.EngineVersion | Should -Be 'v1.29.380'
+        $result.EngineVersion | Should -Be 'v1.30.320'
         Test-WingetClientEngineActive | Should -BeTrue
         $script:WingetClientEngine.PowerShellVersion | Should -Be '7.6.6'
         Should -Invoke Invoke-ExternalProcess -Times 1 -Exactly -ParameterFilter { $TimeoutSeconds -eq 180 -and (Get-ClientRequestText -ArgumentList $ArgumentList) -eq '-Operation Probe' }
         $record = Get-InstallEngineRecord
         $record.requested | Should -Be 'WinGetClient'
         $record.used | Should -Be 'WinGetClient'
-        $record.module.version | Should -Be '1.29.380'
+        $record.module.version | Should -Be '1.30.320'
         $record.module.sha256 | Should -Be ('AB' * 32)
-        $record.module.engineVersion | Should -Be 'v1.29.380'
+        $record.module.engineVersion | Should -Be 'v1.30.320'
         $record.fallbackReason | Should -BeNullOrEmpty
     }
 
     It 'Accepts a probe that found no Microsoft.PowerShell' {
         $script:probe = $null
-        Mock Invoke-ExternalProcess { New-ClientRun -Json '{"protocol":1,"operation":"Probe","stage":"call","ok":true,"version":"v1.29.380","packages":[],"installedChecked":true}' }
+        Mock Invoke-ExternalProcess { New-ClientRun -Json '{"protocol":1,"operation":"Probe","stage":"call","ok":true,"version":"v1.30.320","packages":[],"installedChecked":true}' }
 
         (Initialize-WingetClientEngine).Ready | Should -BeTrue
     }
@@ -702,7 +702,7 @@ Describe 'Remove-WingetClientEngine' {
         $directory = Join-Path $TestDrive ('wingetclient-' + [guid]::NewGuid().ToString('N'))
         [void](New-Item -ItemType Directory -Path (Join-Path $directory 'Microsoft.WinGet.Client') -Force)
         Set-TestEngineActive -Module (New-TestClientModule -Directory $directory)
-        $script:InstallEngineRecord = New-InstallEngineRecord -Requested WinGetClient -Used WinGetClient -Module $script:WingetClientEngine.Module -EngineVersion 'v1.29.380'
+        $script:InstallEngineRecord = New-InstallEngineRecord -Requested WinGetClient -Used WinGetClient -Module $script:WingetClientEngine.Module -EngineVersion 'v1.30.320'
 
         Remove-WingetClientEngine
         Remove-WingetClientEngine
@@ -722,7 +722,7 @@ Describe 'The install engine line and record' {
     }
 
     It 'Names <Case>' -ForEach @(
-        @{ Case = 'the module'; Active = $true; Requested = 'WinGetClient'; Expected = 'Install engine: Microsoft.WinGet.Client 1.29.380 (WinGet engine v1.29.380, PowerShell 7.6.6 x64; engine log folder *WinGet*defaultState).' }
+        @{ Case = 'the module'; Active = $true; Requested = 'WinGetClient'; Expected = 'Install engine: Microsoft.WinGet.Client 1.30.320 (WinGet engine v1.30.320, PowerShell 7.6.6 x64; engine log folder *WinGet*defaultState).' }
         @{ Case = 'winget.exe'; Active = $false; Requested = 'Cli'; Expected = 'Install engine: winget.exe (X:\WindowsApps\winget.exe).' }
         @{ Case = 'winget.exe instead of the requested module'; Active = $false; Requested = 'WinGetClient'; Expected = 'Install engine: winget.exe (X:\WindowsApps\winget.exe), not the requested Microsoft.WinGet.Client: the module is not ready: blocked.' }
     ) {
@@ -767,7 +767,7 @@ Describe 'The install engine line and record' {
 }
 
 # The protocol end to end: a real child pwsh runs the request script against a stand-in
-# Microsoft.WinGet.Client 1.29.380 whose behaviour FAKE_WINGET_CLIENT_MODE picks, through the real
+# Microsoft.WinGet.Client 1.30.320 whose behaviour FAKE_WINGET_CLIENT_MODE picks, through the real
 # Invoke-ExternalProcess.
 Describe 'Microsoft.WinGet.Client requests in a child pwsh' {
     BeforeAll {
@@ -777,7 +777,7 @@ Describe 'Microsoft.WinGet.Client requests in a child pwsh' {
         Set-Content -LiteralPath (Join-Path $moduleDirectory 'Microsoft.WinGet.Client.psd1') -Value @"
 @{
     RootModule        = 'Microsoft.WinGet.Client.psm1'
-    ModuleVersion     = '1.29.380'
+    ModuleVersion     = '1.30.320'
     GUID              = 'e11157e2-cd24-4250-83b8-c6654ea4926a'
     FunctionsToExport = @('Install-WinGetPackage', 'Get-WinGetPackage', 'Get-WinGetVersion')
 }
@@ -801,7 +801,7 @@ function New-FakeResult {
     }
     [pscustomobject]@{ Id = $script:id; Status = $Status; ExtendedErrorCode = $extended; InstallerErrorCode = [uint32]$InstallerErrorCode; RebootRequired = $false }
 }
-function Get-WinGetVersion { 'v1.29.380' }
+function Get-WinGetVersion { 'v1.30.320' }
 function Get-WinGetPackage {
     param ([string]$Id, [string]$MatchOption, [string]$Source)
     if ($env:FAKE_WINGET_CLIENT_MODE -eq 'catalog') {
@@ -830,7 +830,7 @@ function Install-WinGetPackage {
 '@
         $script:fakeModule = [pscustomobject]@{
             Ready           = $true
-            Version         = '1.29.380'
+            Version         = '1.30.320'
             Sha256          = 'AB' * 32
             Directory       = $script:fakeRoot
             ManifestPath    = (Join-Path $moduleDirectory 'Microsoft.WinGet.Client.psd1')
@@ -864,7 +864,7 @@ function Install-WinGetPackage {
         $result.Status | Should -Be $Status
         $result.ExitCode | Should -Be $ExitCode
         $result.InstallerErrorCode | Should -Be $InstallerCode
-        $request.Response.moduleVersion | Should -Be '1.29.380'
+        $request.Response.moduleVersion | Should -Be '1.30.320'
         if ($Mode -ne 'nopackage') {
             $request.Run.StandardOutput | Should -Contain ('called with winget Equals System Silent wix {0}' -f (Join-Path $TestDrive 'install.log'))
         }
@@ -902,7 +902,7 @@ function Install-WinGetPackage {
 
         $request = Invoke-WingetClientRequest -Module $script:fakeModule -Operation Probe -TimeoutSeconds 120
 
-        $request.Response.version | Should -Be 'v1.29.380'
+        $request.Response.version | Should -Be 'v1.30.320'
         $request.Response.installedChecked | Should -BeTrue
         @($request.Response.packages | ForEach-Object { $_.id }) | Should -Be @('Microsoft.PowerShell')
     }
@@ -918,7 +918,7 @@ function Install-WinGetPackage {
         $request.Response.stage | Should -Be 'load'
         $request.Response.executionPolicy | Should -Not -BeNullOrEmpty
         $result.LaunchFailed | Should -BeTrue
-        $result.LaunchError | Should -Be 'the WinGet client engine could not start: InvalidOperationException: Microsoft.WinGet.Client 1.29.380 was loaded, not 1.30.50'
+        $result.LaunchError | Should -Be 'the WinGet client engine could not start: InvalidOperationException: Microsoft.WinGet.Client 1.30.320 was loaded, not 1.30.50'
     }
 
     It 'Stops an install that outlives its time limit, with the processes it started' {

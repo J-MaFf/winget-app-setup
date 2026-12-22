@@ -292,7 +292,7 @@ instead of `winget.exe`, which it documents as unsupported there. It is opt-in o
 (`WINGET_APP_SETUP_SYSTEM_ENGINE=WinGetClient`, or the machine phase's
 `-SystemInstallEngine WinGetClient`), for runs as SYSTEM only, and falls back to `winget.exe`
 whenever the module is not ready. `winget.exe` stays the default. The installer downloads
-Microsoft.WinGet.Client 1.29.380 from the PowerShell Gallery, pinned by size and SHA256
+Microsoft.WinGet.Client 1.30.320 from the PowerShell Gallery, pinned by size and SHA256
 (`Get-WingetClientModulePin`) and checked for Microsoft signatures, stages it in a folder only
 SYSTEM and Administrators can change, caches the package, and runs each module call in a child
 `pwsh` under a time limit. Results map onto winget's result codes, so deferral, retries, restarts

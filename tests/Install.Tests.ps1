@@ -3476,15 +3476,15 @@ Describe 'A run as SYSTEM from an RMM agent (review findings P2-24, P3-22, P3-23
                 if (-not $script:moduleReady) {
                     return [pscustomobject]@{ Ready = $false; Reason = 'downloading the package failed: No such host is known' }
                 }
-                [pscustomobject]@{ Ready = $true; Reason = $null; Version = '1.29.380'; Sha256 = ('AB' * 32); Source = 'Download'; Directory = $null; ManifestPath = 'X:\m\Microsoft.WinGet.Client.psd1'; PowerShellPath = 'X:\pwsh.exe'; Architecture = 'x64' }
+                [pscustomobject]@{ Ready = $true; Reason = $null; Version = '1.30.320'; Sha256 = ('AB' * 32); Source = 'Download'; Directory = $null; ManifestPath = 'X:\m\Microsoft.WinGet.Client.psd1'; PowerShellPath = 'X:\pwsh.exe'; Architecture = 'x64' }
             }
             $script:clientCalls = @()
             Mock Invoke-WingetClientRequest {
                 $script:clientCalls += ('{0} {1}' -f $Operation, $PackageId).Trim()
-                $response = @{ protocol = 1; operation = $Operation; stage = 'call'; ok = $true; psVersion = '7.6.6'; architecture = 'X64'; moduleVersion = '1.29.380' }
+                $response = @{ protocol = 1; operation = $Operation; stage = 'call'; ok = $true; psVersion = '7.6.6'; architecture = 'X64'; moduleVersion = '1.30.320' }
                 switch ($Operation) {
-                    'Probe' { $response.version = 'v1.29.380'; $response.packages = @(); $response.installedChecked = $true }
-                    'Version' { $response.version = 'v1.29.380' }
+                    'Probe' { $response.version = 'v1.30.320'; $response.packages = @(); $response.installedChecked = $true }
+                    'Version' { $response.version = 'v1.30.320' }
                     'Installed' {
                         $response.packages = @()
                         if ($script:installedIds -contains $PackageId) {
@@ -3542,12 +3542,12 @@ Describe 'A run as SYSTEM from an RMM agent (review findings P2-24, P3-22, P3-23
 
             $text = $script:messages -join "`n"
             $text | Should -Match 'Running as SYSTEM \(for example from an RMM agent\): installing for the whole PC only, with the Microsoft\.WinGet\.Client module \(requested by WINGET_APP_SETUP_SYSTEM_ENGINE\), or the machine-wide winget\.exe if the module is not ready\.'
-            $text | Should -Match 'Install engine: Microsoft\.WinGet\.Client 1\.29\.380 \(WinGet engine v1\.29\.380, PowerShell 7\.6\.6 x64; engine log folder '
+            $text | Should -Match 'Install engine: Microsoft\.WinGet\.Client 1\.30\.320 \(WinGet engine v1\.30\.320, PowerShell 7\.6\.6 x64; engine log folder '
             $text | Should -Match 'Deferred: Contoso\.UserOnlyApp - winget found no machine-wide installer for it that applies to this PC \(0x8A150010 NO_APPLICABLE_INSTALLER with -Scope System\), and a run as SYSTEM installs for the whole PC only'
             $text | Should -Not -Match 'was requested but not used'
             $script:runRecord.installEngine.requested | Should -Be 'WinGetClient'
             $script:runRecord.installEngine.used | Should -Be 'WinGetClient'
-            $script:runRecord.installEngine.module.version | Should -Be '1.29.380'
+            $script:runRecord.installEngine.module.version | Should -Be '1.30.320'
             ($script:runRecord.apps | Where-Object { $_.id -eq 'Contoso.MachineApp' }).installerCode | Should -Be 0
             ($script:runRecord.apps | Where-Object { $_.id -eq 'Contoso.UserOnlyApp' }).codeHex | Should -Be '0x8A150010'
             Should -Invoke Test-AndInstallWingetModule -Times 0 -Exactly
@@ -3572,7 +3572,7 @@ Describe 'A run as SYSTEM from an RMM agent (review findings P2-24, P3-22, P3-23
                 if ($Attempts -eq 5) {
                     return [pscustomobject]@{ Launchable = $false; Version = $null; Reason = 'winget could not be started: Access is denied'; ExitCode = $null; Attempts = 5 }
                 }
-                [pscustomobject]@{ Launchable = $true; Version = 'v1.29.380'; Reason = $null; ExitCode = 0; Attempts = 1 }
+                [pscustomobject]@{ Launchable = $true; Version = 'v1.30.320'; Reason = $null; ExitCode = 0; Attempts = 1 }
             }
 
             $result = Invoke-WingetInstall -Apps @(@{ name = 'Contoso.MachineApp' })
@@ -3594,9 +3594,9 @@ Describe 'A run as SYSTEM from an RMM agent (review findings P2-24, P3-22, P3-23
         It 'Names the engine, not winget, when the engine stops starting mid-run, and skips the retry pass' {
             Mock Invoke-WingetClientRequest {
                 $script:clientCalls += ('{0} {1}' -f $Operation, $PackageId).Trim()
-                $response = @{ protocol = 1; operation = $Operation; stage = 'call'; ok = $true; psVersion = '7.6.6'; architecture = 'X64'; moduleVersion = '1.29.380' }
+                $response = @{ protocol = 1; operation = $Operation; stage = 'call'; ok = $true; psVersion = '7.6.6'; architecture = 'X64'; moduleVersion = '1.30.320' }
                 switch ($Operation) {
-                    'Probe' { $response.version = 'v1.29.380'; $response.packages = @(); $response.installedChecked = $true }
+                    'Probe' { $response.version = 'v1.30.320'; $response.packages = @(); $response.installedChecked = $true }
                     'Installed' { $response.packages = @() }
                     default {
                         $response = @{ protocol = 1; operation = $Operation; stage = 'load'; ok = $false; exceptions = @(@{ type = 'System.IO.FileLoadException'; name = 'FileLoadException'; hresult = -2146232799; message = 'Could not load file or assembly' }) }
@@ -3676,11 +3676,11 @@ Describe 'Invoke-WingetLaunchCircuitBreaker with the Microsoft.WinGet.Client eng
     }
 
     It 'Carries on when the engine starts again' {
-        Mock Test-WingetClientEngineLaunchable { [pscustomobject]@{ Launchable = $true; Version = 'v1.29.380'; Reason = $null; ExitCode = 0; Attempts = 2 } }
+        Mock Test-WingetClientEngineLaunchable { [pscustomobject]@{ Launchable = $true; Version = 'v1.30.320'; Reason = $null; ExitCode = 0; Attempts = 2 } }
 
         Invoke-WingetLaunchCircuitBreaker -Outcome @{ FailureReason = 'PreCheckLaunchFailed' } | Should -BeFalse
 
-        Should -Invoke Write-Info -Times 1 -Exactly -ParameterFilter { $Message -eq 'The WinGet client engine starts again (v1.29.380); carrying on with the next app.' }
+        Should -Invoke Write-Info -Times 1 -Exactly -ParameterFilter { $Message -eq 'The WinGet client engine starts again (v1.30.320); carrying on with the next app.' }
     }
 
     It 'Words the failure reasons for the engine' {
