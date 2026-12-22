@@ -670,6 +670,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Runs as SYSTEM now install with the Microsoft.WinGet.Client module by default, falling back to
+  `winget.exe` when it is not ready; `WINGET_APP_SETUP_SYSTEM_ENGINE=Cli` or
+  `-SystemInstallEngine Cli` selects `winget.exe`. An Endpoint Central job changes only once its
+  installer pin moves ([#341](https://github.com/J-MaFf/winget-app-setup/issues/341)).
 - The Microsoft.WinGet.Client install engine of runs as SYSTEM is pinned to 1.30.320, up from
   1.29.380 ([#339](https://github.com/J-MaFf/winget-app-setup/issues/339)).
 - The elevated relaunch's check-and-copy command is shorter (bead wgt-gq8.48): short variable names

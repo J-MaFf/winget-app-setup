@@ -14,7 +14,7 @@ Transcript started, output file is C:\ProgramData\winget-app-setup\logs\install-
 Logging this run to: C:\ProgramData\winget-app-setup\logs\install-20261006-061430.log
 Installer build: 1.0.0+7c2e91ab
 Starting...
-Running as SYSTEM (for example from an RMM agent): installing for the whole PC only, with the Microsoft.WinGet.Client module (requested by WINGET_APP_SETUP_SYSTEM_ENGINE), or the machine-wide winget.exe if the module is not ready. An app with no machine-wide installer is not installed: it is reported as Deferred, with how it can still be installed for the user.
+Running as SYSTEM (for example from an RMM agent): installing for the whole PC only, with the Microsoft.WinGet.Client module, or the machine-wide winget.exe if the module is not ready. An app with no machine-wide installer is not installed: it is reported as Deferred, with how it can still be installed for the user.
 Downloading Microsoft.WinGet.Client 1.30.320 from the PowerShell Gallery...
 WinGet client module: ready - Microsoft.WinGet.Client 1.30.320, SHA256 6CFFAC6E5DDC61D10512E9B03235DF2578825327B92A76D9B24DDF43AB33E8D9, downloaded from the PowerShell Gallery.
 Winget is available (v1.11.510): C:\Program Files\WindowsApps\Microsoft.DesktopAppInstaller_1.26.510.0_x64__8wekyb3d8bbwe\winget.exe (App Installer for this PC, 1.26.510.0).

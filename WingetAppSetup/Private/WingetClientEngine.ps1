@@ -1,4 +1,4 @@
-# The opt-in install engine of runs as SYSTEM (wgt-gq8.42): the Microsoft.WinGet.Client module,
+# The default install engine of runs as SYSTEM (wgt-gq8.42, wgt-gq8.56): the Microsoft.WinGet.Client module,
 # which Microsoft supports as SYSTEM where the winget command line is not. Each module call runs in
 # a child pwsh under Invoke-ExternalProcess, so the per-call time limits and the tree kill still
 # apply, and its result comes back as one JSON line that maps onto winget's own result codes.
@@ -7,24 +7,25 @@
 .SYNOPSIS
     Reads which install engine a run as SYSTEM should use, from WINGET_APP_SETUP_SYSTEM_ENGINE.
 .DESCRIPTION
-    'WinGetClient' opts in to Microsoft.WinGet.Client; 'Cli', unset or empty keeps winget.exe. The
-    value is trimmed and compared ignoring case. Any other value is warned about and means Cli.
+    Unset, empty or 'WinGetClient' means Microsoft.WinGet.Client; 'Cli' selects winget.exe. The
+    value is trimmed and compared ignoring case. Any other value is warned about and ignored.
     rmm/Invoke-WingetAppSetup.ps1 -SystemInstallEngine sets the variable for the installer.
 .OUTPUTS
     [pscustomobject] with Engine ('Cli' or 'WinGetClient'), Source ('Default' when the variable is
-    unset or empty, else 'Environment') and RawValue (the variable as set, or $null).
+    unset, empty or ignored, else 'Environment') and RawValue (the variable as set, or $null).
 #>
 function Get-SystemInstallEngineRequest {
     $raw = [System.Environment]::GetEnvironmentVariable('WINGET_APP_SETUP_SYSTEM_ENGINE')
     $value = "$raw".Trim()
     if ($value.Length -eq 0) {
-        return [pscustomobject]@{ Engine = 'Cli'; Source = 'Default'; RawValue = $raw }
+        return [pscustomobject]@{ Engine = 'WinGetClient'; Source = 'Default'; RawValue = $raw }
     }
     if ($value -eq 'WinGetClient') {
         return [pscustomobject]@{ Engine = 'WinGetClient'; Source = 'Environment'; RawValue = $raw }
     }
     if ($value -ne 'Cli') {
-        Write-WarningMessage "WINGET_APP_SETUP_SYSTEM_ENGINE='$raw' is not Cli or WinGetClient; using winget.exe."
+        Write-WarningMessage "WINGET_APP_SETUP_SYSTEM_ENGINE='$raw' is not Cli or WinGetClient; using the default, WinGetClient."
+        return [pscustomobject]@{ Engine = 'WinGetClient'; Source = 'Default'; RawValue = $raw }
     }
     return [pscustomobject]@{ Engine = 'Cli'; Source = 'Environment'; RawValue = $raw }
 }

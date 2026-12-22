@@ -288,10 +288,10 @@ run on a real PC yet, and no E2E leg runs the uninstaller, a budget that runs ou
 
 A fifth follow-up, wgt-gq8.42, lets a run as SYSTEM install the apps with the
 `Microsoft.WinGet.Client` module, which Microsoft documents as the supported route as SYSTEM,
-instead of `winget.exe`, which it documents as unsupported there. It is opt-in only
-(`WINGET_APP_SETUP_SYSTEM_ENGINE=WinGetClient`, or the machine phase's
-`-SystemInstallEngine WinGetClient`), for runs as SYSTEM only, and falls back to `winget.exe`
-whenever the module is not ready. `winget.exe` stays the default. The installer downloads
+instead of `winget.exe`, which it documents as unsupported there. It is the default
+(`WINGET_APP_SETUP_SYSTEM_ENGINE=Cli`, or the machine phase's `-SystemInstallEngine Cli`,
+selects `winget.exe`), for runs as SYSTEM only, and falls back to `winget.exe`
+whenever the module is not ready. The installer downloads
 Microsoft.WinGet.Client 1.30.320 from the PowerShell Gallery, pinned by size and SHA256
 (`Get-WingetClientModulePin`) and checked for Microsoft signatures, stages it in a folder only
 SYSTEM and Administrators can change, caches the package, and runs each module call in a child

@@ -209,19 +209,19 @@ function Invoke-WingetInstall {
     $script:WingetClientEngine = $null
     $account = Get-InstallAccountContext
     $machineWide = [bool]($account.IsSystem -or $account.IsCrossUserElevation)
-    # The opt-in Microsoft.WinGet.Client engine (wgt-gq8.42) applies to runs as SYSTEM only, decided
-    # once for the whole run.
+    # The Microsoft.WinGet.Client engine (wgt-gq8.42), the default of runs as SYSTEM (wgt-gq8.56),
+    # applies to them only, decided once for the whole run.
     $engineRequest = Get-SystemInstallEngineRequest
     $requestedEngine = 'Cli'
     if ($account.IsSystem) {
         $requestedEngine = $engineRequest.Engine
     }
     $script:InstallEngineRecord = New-InstallEngineRecord -Requested $requestedEngine -Used 'Cli'
-    if (-not $account.IsSystem -and $engineRequest.Engine -eq 'WinGetClient') {
+    if (-not $account.IsSystem -and $engineRequest.Engine -eq 'WinGetClient' -and $engineRequest.Source -eq 'Environment') {
         Write-Info 'WINGET_APP_SETUP_SYSTEM_ENGINE=WinGetClient applies only to runs as SYSTEM; this run uses winget.'
     }
     if ($account.IsSystem -and $requestedEngine -eq 'WinGetClient') {
-        Write-Info 'Running as SYSTEM (for example from an RMM agent): installing for the whole PC only, with the Microsoft.WinGet.Client module (requested by WINGET_APP_SETUP_SYSTEM_ENGINE), or the machine-wide winget.exe if the module is not ready. An app with no machine-wide installer is not installed: it is reported as Deferred, with how it can still be installed for the user.'
+        Write-Info 'Running as SYSTEM (for example from an RMM agent): installing for the whole PC only, with the Microsoft.WinGet.Client module, or the machine-wide winget.exe if the module is not ready. An app with no machine-wide installer is not installed: it is reported as Deferred, with how it can still be installed for the user.'
     }
     elseif ($account.IsSystem) {
         Write-Info 'Running as SYSTEM (for example from an RMM agent): installing for the whole PC only, with the winget.exe that App Installer installed for this PC. An app with no machine-wide installer is not installed: it is reported as Deferred, with how it can still be installed for the user. Microsoft does not support the winget command line as SYSTEM, so a SYSTEM run can fail where a run as a user would not.'

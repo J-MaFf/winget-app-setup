@@ -50,11 +50,12 @@
     WINGET_APP_SETUP_MAX_RUNTIME_MINUTES, if the job sets it. Needs an installer pin that has
     -MaxRuntimeMinutes.
 .PARAMETER SystemInstallEngine
-    Which engine the installer installs the apps with as SYSTEM: 'WinGetClient' for the pinned
+    Which engine the installer installs the apps with as SYSTEM: 'WinGetClient' (default) for the pinned
     Microsoft.WinGet.Client module, which Microsoft supports as SYSTEM (the installer downloads it
     from www.powershellgallery.com unless it is cached, checks it, and uses the machine-wide
     winget.exe when it is not ready), or 'Cli' for winget.exe. Not given: the installer's default,
-    winget.exe, unless the job sets WINGET_APP_SETUP_SYSTEM_ENGINE itself. Passed on as that
+    unless the job sets WINGET_APP_SETUP_SYSTEM_ENGINE itself (a pinned installer from before
+    wgt-gq8.56 defaults to winget.exe). Passed on as that
     variable, so an installer pin without this feature ignores it.
 .PARAMETER From32BitHost
     Set by the wrapper itself when it relaunches from a 32-bit PowerShell, so the log says so.

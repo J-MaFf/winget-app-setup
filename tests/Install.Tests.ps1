@@ -847,8 +847,15 @@ Describe 'Invoke-WingetInstall wiring (issue #188)' {
     Context 'A run for the whole PC: SYSTEM or cross-user elevation' {
         It 'Tells the winget setup it is SYSTEM and installs every app for the whole PC' {
             Mock Get-InstallAccountContext { New-TestAccountContext -System -SessionUser 'CONTOSO\jdoe' }
+            $savedEngineVariable = $env:WINGET_APP_SETUP_SYSTEM_ENGINE
+            $env:WINGET_APP_SETUP_SYSTEM_ENGINE = 'Cli'
 
-            Invoke-WingetInstall -Apps @(@{ name = 'Contoso.App' }) -NonInteractive | Should -Be 0
+            try {
+                Invoke-WingetInstall -Apps @(@{ name = 'Contoso.App' }) -NonInteractive | Should -Be 0
+            }
+            finally {
+                $env:WINGET_APP_SETUP_SYSTEM_ENGINE = $savedEngineVariable
+            }
 
             Should -Invoke Initialize-Winget -Times 1 -Exactly -ParameterFilter { $AccountContext.IsSystem }
             Should -Invoke Install-AppWithVerification -Times 1 -Exactly -ParameterFilter { $MachineWide }
@@ -3288,6 +3295,9 @@ Describe 'Not-applicable gating end-to-end (issue #217)' {
 # profile, failed Windows Terminal on every run and told the technician to sign in as SYSTEM.
 Describe 'A run as SYSTEM from an RMM agent (review findings P2-24, P3-22, P3-23, P3-24)' {
     BeforeEach {
+        # These tests are about winget.exe; a run as SYSTEM defaults to the module (wgt-gq8.56).
+        $script:savedSystemEngine = $env:WINGET_APP_SETUP_SYSTEM_ENGINE
+        $env:WINGET_APP_SETUP_SYSTEM_ENGINE = 'Cli'
         Mock Write-Host { }
         Mock Test-IsAdmin { $true }
         Mock Test-IsRunningLocally { $true }
@@ -3378,6 +3388,7 @@ Describe 'A run as SYSTEM from an RMM agent (review findings P2-24, P3-22, P3-23
     }
 
     AfterEach {
+        $env:WINGET_APP_SETUP_SYSTEM_ENGINE = $script:savedSystemEngine
         $env:ProgramW6432 = $script:savedProgramW6432
         $script:MachineWingetPath = $null
     }
@@ -3541,7 +3552,7 @@ Describe 'A run as SYSTEM from an RMM agent (review findings P2-24, P3-22, P3-23
             Test-WingetClientEngineActive | Should -BeFalse
 
             $text = $script:messages -join "`n"
-            $text | Should -Match 'Running as SYSTEM \(for example from an RMM agent\): installing for the whole PC only, with the Microsoft\.WinGet\.Client module \(requested by WINGET_APP_SETUP_SYSTEM_ENGINE\), or the machine-wide winget\.exe if the module is not ready\.'
+            $text | Should -Match 'Running as SYSTEM \(for example from an RMM agent\): installing for the whole PC only, with the Microsoft\.WinGet\.Client module, or the machine-wide winget\.exe if the module is not ready\.'
             $text | Should -Match 'Install engine: Microsoft\.WinGet\.Client 1\.30\.320 \(WinGet engine v1\.30\.320, PowerShell 7\.6\.6 x64; engine log folder '
             $text | Should -Match 'Deferred: Contoso\.UserOnlyApp - winget found no machine-wide installer for it that applies to this PC \(0x8A150010 NO_APPLICABLE_INSTALLER with -Scope System\), and a run as SYSTEM installs for the whole PC only'
             $text | Should -Not -Match 'was requested but not used'
@@ -3641,8 +3652,28 @@ Describe 'A run as SYSTEM from an RMM agent (review findings P2-24, P3-22, P3-23
             $script:runRecord.installEngine.requested | Should -Be 'Cli'
         }
 
-        It 'Never readies the module when the variable is unset' {
+        It 'Uses the module by default, when the variable is unset' {
             $env:WINGET_APP_SETUP_SYSTEM_ENGINE = $null
+
+            Invoke-WingetInstall -Apps @(@{ name = 'Contoso.MachineApp' }) | Should -Be 0
+
+            Should -Invoke Initialize-WingetClientModule -Times 1 -Exactly
+            $script:runRecord.installEngine.requested | Should -Be 'WinGetClient'
+            $script:runRecord.installEngine.used | Should -Be 'WinGetClient'
+        }
+
+        It 'Says nothing about the engine in a run that is not SYSTEM, when the variable is unset' {
+            $env:WINGET_APP_SETUP_SYSTEM_ENGINE = $null
+            Mock Get-InstallAccountContext { New-TestAccountContext }
+
+            [void](Invoke-WingetInstall -Apps @(@{ name = 'Contoso.MachineApp' }))
+
+            ($script:messages -join "`n") | Should -Not -Match 'WINGET_APP_SETUP_SYSTEM_ENGINE'
+            Should -Invoke Initialize-WingetClientModule -Times 0 -Exactly
+        }
+
+        It 'Never readies the module when the variable is Cli' {
+            $env:WINGET_APP_SETUP_SYSTEM_ENGINE = 'Cli'
 
             Invoke-WingetInstall -Apps @(@{ name = 'Contoso.MachineApp' }) | Should -Be 0
 

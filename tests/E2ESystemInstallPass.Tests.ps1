@@ -802,6 +802,7 @@ Describe 'The SYSTEM pass with the Microsoft.WinGet.Client engine' {
 
         $byId['Google.Chrome.EXE'].Expected | Should -Be 'AlreadyPresent'
         $byId['Google.Chrome.EXE'].MustInstall | Should -BeFalse
+        $byId['Google.Chrome.EXE'].AlreadyPresentReasons | Should -Be @('already installed', 'already installed as Google.Chrome')
         $byId['Microsoft.WindowsTerminal'].AlreadyPresentReasons | Should -Be @('already provisioned for every user on this PC')
         $byId['Dell.CommandUpdate.Universal'].Expected | Should -Be 'NotApplicable'
         @($byId.Values | Where-Object { $_.MustInstall }) | Should -BeNullOrEmpty
@@ -824,7 +825,7 @@ Describe 'The SYSTEM pass with the Microsoft.WinGet.Client engine' {
         ($pass | Where-Object Assertion -EQ 'App already present on the second run: Google.Chrome.EXE').Detail | Should -Be 'last-run.json: Skipped (already installed)'
         $chrome = $fail | Where-Object Assertion -EQ 'App already present on the second run: Google.Chrome.EXE'
         $chrome.Result | Should -Be 'FAIL'
-        $chrome.Detail | Should -Be 'last-run.json: Installed; the first run installed or found it, so the second run had to find it: expected Skipped (already installed)'
+        $chrome.Detail | Should -Be 'last-run.json: Installed; the first run installed or found it, so the second run had to find it: expected Skipped (already installed or already installed as Google.Chrome)'
     }
 
     It 'Checks the second run without accepting the framework installed again' {

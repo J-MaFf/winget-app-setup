@@ -6675,7 +6675,7 @@ function Invoke-RealPcTestPlanMain {
                     'LinkGuardSetup' { $rows = @(Invoke-RealPcLinkGuardSetupStage -EvidenceFolder $stageEvidence) }
                     'FirstRun' { $rows = @(Invoke-RealPcFirstRunStage -EvidenceFolder $stageEvidence) }
                     'ReRun' { $rows = @(Invoke-RealPcReRunStage -EvidenceFolder $stageEvidence) }
-                    'System' { $rows = @(Invoke-RealPcSystemStage -EvidenceFolder $stageEvidence) }
+                    'System' { $rows = @(Invoke-RealPcSystemStage -EvidenceFolder $stageEvidence -SystemEngine 'Cli') }
                     'WinGetClient' { $rows = @(Invoke-RealPcSystemStage -EvidenceFolder $stageEvidence -SystemEngine 'WinGetClient') }
                     'TimeBudget' { $rows = @(Invoke-RealPcTimeBudgetStage -EvidenceFolder $stageEvidence) }
                     'Diagnostics' { $rows = @(Invoke-RealPcDiagnosticsStage -EvidenceFolder $stageEvidence) }

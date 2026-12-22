@@ -485,6 +485,10 @@ function Get-SystemPassAppExpectation {
         $expected = 'Installed'
         $reason = $null
         $presentReasons = @('already installed')
+        # wgt-zu3: found under another winget id (an image's Chrome MSI is Google.Chrome).
+        foreach ($otherId in @($app['installedAs'] | Where-Object { $_ })) {
+            $presentReasons += "already installed as $otherId"
+        }
         if (-not [string]::IsNullOrWhiteSpace([string]$app['msixName'])) {
             $presentReasons = @('already provisioned for every user on this PC')
         }

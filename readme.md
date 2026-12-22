@@ -431,7 +431,7 @@ carries on:
 | The `winget search --source winget` check that winget can open its source | 2 minutes |
 | `winget source reset` | 5 minutes |
 | One `winget uninstall` (`winget-app-uninstall.ps1`), the app's own uninstaller included; for an app with `quietUninstall`, its own uninstaller and the wait for its uninstall entry to go | 15 minutes |
-| One `Install-WinGetPackage` of the opt-in Microsoft.WinGet.Client engine (as SYSTEM, see [Microsoft.WinGet.Client engine (opt-in)](#microsoftwingetclient-engine-opt-in)), the installer included | 30 minutes |
+| One `Install-WinGetPackage` of the Microsoft.WinGet.Client engine (as SYSTEM, see [Microsoft.WinGet.Client engine](#microsoftwingetclient-engine)), the installer included | 30 minutes |
 | The engine's per-app `Get-WinGetPackage` check before and after each install | 45 seconds |
 | The engine's check that it can be started (`Get-WinGetVersion`) | 60 seconds |
 | The engine's probe at the start of the run (loading the module, `Get-WinGetVersion` and one `Get-WinGetPackage`) | 3 minutes |
@@ -558,9 +558,9 @@ a run. When something cannot be fixed it prints one line that says why and what 
 
 A run as SYSTEM checks the machine-wide `winget.exe` instead of step 2's account fixes, which cannot
 work for SYSTEM (see [Running as SYSTEM](#running-as-system-rmm-tools-such-as-endpoint-central)).
-When a run as SYSTEM installs with the opt-in Microsoft.WinGet.Client engine, step 3 is skipped,
+When a run as SYSTEM installs with the Microsoft.WinGet.Client engine, step 3 is skipped,
 and a `winget.exe` that does not start is a warning instead of exit code 2 (see
-[Microsoft.WinGet.Client engine (opt-in)](#microsoftwingetclient-engine-opt-in)). The checks below
+[Microsoft.WinGet.Client engine](#microsoftwingetclient-engine)). The checks below
 then run against the engine (`Get-WinGetPackage`, `Get-WinGetVersion`), with the same tries; the
 end of the next paragraph says what differs.
 
@@ -688,7 +688,7 @@ SYSTEM ([WinGet troubleshooting, System
 Context](https://learn.microsoft.com/windows/package-manager/winget/troubleshooting#system-context)),
 and Microsoft's supported route there is the `Microsoft.WinGet.Client` PowerShell module on
 PowerShell 7. By default this installer still runs the winget command line as SYSTEM. The module is
-an opt-in (see [Microsoft.WinGet.Client engine (opt-in)](#microsoftwingetclient-engine-opt-in)
+the installer's default there (see [Microsoft.WinGet.Client engine](#microsoftwingetclient-engine)
 below). So a SYSTEM run can fail where a run as a signed-in user would not; test it on a pilot PC
 before rolling it out. What a SYSTEM run does differently:
 
@@ -703,7 +703,7 @@ before rolling it out. What a SYSTEM run does differently:
   PC, or the `winget.exe` found could not be started. `0xC0000135 STATUS_DLL_NOT_FOUND` is reported
   for a `winget.exe` started outside its package when a DLL it needs, reportedly the Microsoft
   Visual C++ 2015-2022 runtime, is missing; that `winget.exe` is not checked again, since it fails
-  the same way until the runtime is installed. With the opt-in module engine ready, a `winget.exe`
+  the same way until the runtime is installed. With the module engine ready, a `winget.exe`
   that does not start is only a warning (see below).
 - It skips every step that sets winget up for one account, since SYSTEM cannot have one:
   registering App Installer and `Repair-WinGetPackageManager` (so `Install-Module` never installs
@@ -826,19 +826,19 @@ TightVNC password typed at the start of the run is not passed on (a command line
 expose it), so TightVNC is reported as not configured. A run as SYSTEM is never cross-user, so it
 never hands over again. A dry run (`-WhatIf`) says that a real run would hand over.
 
-#### Microsoft.WinGet.Client engine (opt-in)
+#### Microsoft.WinGet.Client engine
 
-A run as SYSTEM can install the apps with the `Microsoft.WinGet.Client` PowerShell module instead
+A run as SYSTEM installs the apps with the `Microsoft.WinGet.Client` PowerShell module instead
 of `winget.exe`. Microsoft documents the winget command line as unsupported in the system context,
 and this module as the supported route there
 ([WinGet troubleshooting, System Context](https://learn.microsoft.com/windows/package-manager/winget/troubleshooting#system-context)).
-The engine is opt-in and for runs as SYSTEM only. When the module is not ready, the run falls back
-to `winget.exe`. The default stays `winget.exe`.
+It is the default for runs as SYSTEM and applies to them only. When the module is not ready, the
+run falls back to `winget.exe`.
 
-To opt in, set `WINGET_APP_SETUP_SYSTEM_ENGINE` to `WinGetClient` in the run's environment, or give
-the Endpoint Central machine phase `-SystemInstallEngine WinGetClient` (see
-[Machine phase](#machine-phase)). `Cli`, unset or empty keeps `winget.exe`. Any other value is
-warned about and means `Cli`. A run that is not SYSTEM ignores the variable and says so. A dry run
+To use `winget.exe` instead, set `WINGET_APP_SETUP_SYSTEM_ENGINE` to `Cli` in the run's
+environment, or give the Endpoint Central machine phase `-SystemInstallEngine Cli` (see
+[Machine phase](#machine-phase)). `WinGetClient`, unset or empty means the module. Any other value
+is warned about and ignored. A run that is not SYSTEM ignores the variable and says so. A dry run
 (`-WhatIf`) downloads nothing and says what a real run would do.
 
 - **What it needs.** PowerShell 7.4 or later, as an x64, x86 or Arm64 process, and Windows build
@@ -887,7 +887,7 @@ warned about and means `Cli`. A run that is not SYSTEM ignores the variable and 
 - **What it reports.** Near its start the run prints
   `WinGet client module: ready - Microsoft.WinGet.Client 1.30.320, SHA256 <hash>, ...` (downloaded
   or from the cache) and an `Install engine:` line. A run as SYSTEM prints that line once
-  `winget.exe` or the module is ready, with or without the opt-in: it names the engine, the folder
+  `winget.exe` or the module is ready, whichever engine was asked for: it names the engine, the folder
   of the engine's own logs (`WinGetCOM-*.log`, in `WinGet\defaultState` under
   `%SystemRoot%\SystemTemp` or the run's temp folder) and, after a fallback, why. A run that stops
   with exit code 2 before that (no `winget.exe` that starts and no ready module, or Group Policy
@@ -960,7 +960,7 @@ phase needs no relaunch: it reads only files a 32-bit process sees as they are, 
 The machine phase runs this installer as SYSTEM, so the caveat above applies: Microsoft does not
 support the winget command line as SYSTEM. `-SystemInstallEngine WinGetClient` moves the app
 installs to the supported `Microsoft.WinGet.Client` module (see
-[Microsoft.WinGet.Client engine (opt-in)](#microsoftwingetclient-engine-opt-in)). None of this has
+[Microsoft.WinGet.Client engine](#microsoftwingetclient-engine)). None of this has
 run from Endpoint Central on a real PC yet. What this section says about Endpoint Central (its
 32-bit agent, output in the Remarks only for frequency Once, User Configuration scripts running as
 the signed-in user) comes from search results quoting its documentation, not from a test, and its
@@ -1012,10 +1012,10 @@ run the machine phase the way the 32-bit agent would (see
    add `-MaxRuntimeMinutes <n>` to the script's arguments, with n about 45 minutes below that limit
    (see [Time budget for RMM jobs](#time-budget-for-rmm-jobs--maxruntimeminutes)). The machine
    phase starts the clock as soon as it starts, before its 64-bit relaunch and the download, and a
-   run whose budget runs out exits 9 with the rest not attempted. To install with the
-   `Microsoft.WinGet.Client` module instead of `winget.exe`, add `-SystemInstallEngine WinGetClient`
+   run whose budget runs out exits 9 with the rest not attempted. The apps are installed with the
+   `Microsoft.WinGet.Client` module; to use `winget.exe` instead, add `-SystemInstallEngine Cli`
    to the arguments (see
-   [Microsoft.WinGet.Client engine (opt-in)](#microsoftwingetclient-engine-opt-in)).
+   [Microsoft.WinGet.Client engine](#microsoftwingetclient-engine)).
 
    Exit codes 8 and 9 are left out of the success codes on purpose. Exit code 8 means the apps are
    installed but automatic updates are not set up or will not run (for example, the Windows App
@@ -1057,8 +1057,9 @@ run the machine phase the way the 32-bit agent would (see
    `-MaxRuntimeMinutes` only with a pinned installer that has it. With `-SystemInstallEngine
    WinGetClient` (or `Cli`), it sets `WINGET_APP_SETUP_SYSTEM_ENGINE` for the installer only, logs
    `Install engine requested: <engine>`, and restores the job's own value afterwards (see
-   [Microsoft.WinGet.Client engine (opt-in)](#microsoftwingetclient-engine-opt-in)). Without it,
-   the installer uses `winget.exe` unless the job sets that variable itself. It takes effect only
+   [Microsoft.WinGet.Client engine](#microsoftwingetclient-engine)). Without it,
+   the installer uses the module unless the job sets that variable itself (a pinned installer from
+   before the module became the default uses `winget.exe`). It takes effect only
    with an installer pin from a commit that has the engine; an older pinned installer ignores the
    variable. Allow `www.powershellgallery.com` and `cdn.powershellgallery.com` on port 443 for
    those PCs;
@@ -1263,13 +1264,13 @@ installed, and with `-WhatIf` when the fix would succeed. It exits 1, with `-Wha
 |------|---------|
 | 0 | Success — every app is installed, already present, or does not apply to this machine (`not applicable`); apps reported as `Deferred` do not count against it, and neither do apps whose post-install hook could not configure them (`Configuration: NOT DONE`) |
 | 1 | One or more apps failed to install, including an install stopped at its time limit, the apps not attempted because winget could no longer be started, or could no longer open its source, partway through the run, an app with `scope = 'machine'` that has no machine-wide installer, and an installed app whose post-install hook failed (also: a blocking pre-flight system check failed). An app whose catalog condition could not be evaluated is attempted (fail open), so its failed install counts here too. After a [hand-over to SYSTEM](#hand-over-to-system-under-cross-user-elevation), also when the SYSTEM run left any app `Deferred`: the run lists them, and they need the user phase or a run as the signed-in user |
-| 2 | Winget is unavailable or cannot be started (`winget --version` must run and print a version) and could not be set up (as SYSTEM: no machine-wide `winget.exe` was found, or none could be started, and the opt-in [Microsoft.WinGet.Client engine](#microsoftwingetclient-engine-opt-in) is not ready either), winget cannot open the winget source for the account even after the installer's repair (`0x8A15000F` and the other codes under **Setting winget up**, step 3; nothing is installed and Winget-AutoUpdate is not set up; under cross-user elevation only when the [hand-over to SYSTEM](#hand-over-to-system-under-cross-user-elevation) cannot start, for example without PowerShell 7 for the whole PC), App Installer's Group Policy turns winget or its source off (the pre-flight checks it before the run waits for anything or sets winget up; see **Setting winget up** above), or winget could no longer be launched at the end of the run (no app failed, but automatic updates and the next run would; a run whose apps the Microsoft.WinGet.Client engine installed exits 8 instead) |
+| 2 | Winget is unavailable or cannot be started (`winget --version` must run and print a version) and could not be set up (as SYSTEM: no machine-wide `winget.exe` was found, or none could be started, and the [Microsoft.WinGet.Client engine](#microsoftwingetclient-engine) is not ready either), winget cannot open the winget source for the account even after the installer's repair (`0x8A15000F` and the other codes under **Setting winget up**, step 3; nothing is installed and Winget-AutoUpdate is not set up; under cross-user elevation only when the [hand-over to SYSTEM](#hand-over-to-system-under-cross-user-elevation) cannot start, for example without PowerShell 7 for the whole PC), App Installer's Group Policy turns winget or its source off (the pre-flight checks it before the run waits for anything or sets winget up; see **Setting winget up** above), or winget could no longer be launched at the end of the run (no app failed, but automatic updates and the next run would; a run whose apps the Microsoft.WinGet.Client engine installed exits 8 instead) |
 | 3 | App-definition validation failed (for example an invalid `scope`, `arch`, `postInstall` or `userPhase` value, see [Catalog entry fields](#catalog-entry-fields)), or no valid app definitions remain |
 | 4 | Administrator rights are required and the run was not elevated: the UAC prompt was declined or the elevated window could not be started, the run is non-interactive (no prompt is shown), it runs through `irm \| iex` in PowerShell 7, `Invoke-WingetInstall` was called from the imported module, or Group Policy sets the Windows PowerShell execution policy to `AllSigned` or `Restricted`: for the PC, so no UAC prompt is shown, or for the account that approved the prompt, so the elevated window stops before it runs anything (see [Administrator rights](#administrator-rights)) |
 | 5 | The run was aborted before it finished: an unexpected error (the message and stack trace are in the log), the run was stopped from outside (Ctrl+C, the console closing, an installer stopping the console) when run from a file or non-interactively, the installer file changed before its elevated copy could run (see [Administrator rights](#administrator-rights)), the SYSTEM run a [hand-over](#hand-over-to-system-under-cross-user-elevation) started did not end in time and was stopped, or PowerShell runs the installer in Constrained Language Mode (an App Control for Business or AppLocker policy), which the installer checks before anything else. With `-CollectDiagnostics`, the installer installs nothing and exits 0 when it saved the diagnostics bundle, 5 when it could not (see [Diagnostics bundle](#diagnostics-bundle--collectdiagnostics)). The machine phase `rmm/Invoke-WingetAppSetup.ps1` also exits 5, without running the installer, when its pins are not set, the download failed or the SHA256 does not match; otherwise it passes the installer's code back unchanged |
 | 6 | Another run of the installer, or of `winget-app-uninstall.ps1`, is in progress on this PC (started by an RMM job, a scheduled task or someone else). This run stopped before its pre-flight checks and changed nothing. Run it again once the other run has finished (see [One run at a time](#one-run-at-a-time)) |
 | 7 | Started from Windows PowerShell 5.1, the installer could not install PowerShell 7 or could not relaunch itself under it, including when Group Policy sets PowerShell 7's execution policy to `AllSigned` or `Restricted` (checked before PowerShell 7 is installed) |
-| 8 | The apps are fine and winget still works, but automatic updates will not work or could not be verified. The summary's `Auto-updates:` line says which: `FAILED` (Winget-AutoUpdate could not be installed), `NOT CONFIGURED` (skipped because the Windows App Runtime the latest winget release needs, today `Microsoft.WindowsAppRuntime.1.8`, is missing and the installer could not install it, for example because that release needs a newer build or another family than the installer's pinned one), `AT RISK` (installed while that framework is missing and could not be installed) or `UNHEALTHY` (installed, but its `\WAU\Winget-AutoUpdate` task is missing, disabled, has no enabled trigger or could not be checked; see [Automatic updates](#automatic-updates)). Also: the [Microsoft.WinGet.Client engine](#microsoftwingetclient-engine-opt-in) installed the apps, and the machine-wide `winget.exe` that Winget-AutoUpdate runs did not start at the end of the run (the `winget: NOT USABLE` line) |
+| 8 | The apps are fine and winget still works, but automatic updates will not work or could not be verified. The summary's `Auto-updates:` line says which: `FAILED` (Winget-AutoUpdate could not be installed), `NOT CONFIGURED` (skipped because the Windows App Runtime the latest winget release needs, today `Microsoft.WindowsAppRuntime.1.8`, is missing and the installer could not install it, for example because that release needs a newer build or another family than the installer's pinned one), `AT RISK` (installed while that framework is missing and could not be installed) or `UNHEALTHY` (installed, but its `\WAU\Winget-AutoUpdate` task is missing, disabled, has no enabled trigger or could not be checked; see [Automatic updates](#automatic-updates)). Also: the [Microsoft.WinGet.Client engine](#microsoftwingetclient-engine) installed the apps, and the machine-wide `winget.exe` that Winget-AutoUpdate runs did not start at the end of the run (the `winget: NOT USABLE` line) |
 | 9 | The run's time budget ran out (`-MaxRuntimeMinutes`, or `WINGET_APP_SETUP_MAX_RUNTIME_MINUTES` for the one-liner; see [Time budget for RMM jobs](#time-budget-for-rmm-jobs--maxruntimeminutes)): from then on the run started no app install, retry or Winget-AutoUpdate setup, so some apps (`Not attempted` in the summary, `NotAttempted` in `last-run.json`) or the Winget-AutoUpdate setup (`Auto-updates: NOT ATTEMPTED`) were not attempted. No app failed and winget still works. Run the installer again to finish; 9 is not a success code |
 | 3010 | Success, but a restart is required to finish: an install said so, the Winget-AutoUpdate MSI returned 3010, Windows gained a pending restart during the run, or installing PowerShell 7 from Windows PowerShell needed a restart (see **Restart required** above). RMM tools and Intune treat 3010 as "succeeded, restart required". A restart that was already pending before the run does not cause it |
 
@@ -1353,12 +1354,12 @@ file alone. Fields:
 | `exitCode` | The exit code the run ends with, or `null` until it ends |
 | `summaryReached` | `false` for an early exit, an aborted run or a run still going |
 | `counts` | `installed`, `skipped`, `deferred`, `failed`, `notAttempted` |
-| `apps` | One entry per app processed, in catalog order: `id`; `status` (`Installed`, `Skipped`, `Deferred`, `Failed`, `NotAttempted`); `reason` (why it was skipped, deferred, not attempted or failed, as the run printed it, e.g. `already installed`, `not applicable: ...`, for a deferred app `winget found no machine-wide installer for it`, `per-user app (catalog scope 'user'): ...` or `per-user setup (catalog userPhase): ...`, or, for an app the time budget did not reach, `the run's <n>-minute time budget was used up`; `null` for an installed app); `code` (the winget or installer exit code, or `null`; with the Microsoft.WinGet.Client engine, the code `winget.exe` would have returned); `codeHex` (e.g. `0x8A150102`, or `null`); `installerCode` (the installer's own exit code when the [Microsoft.WinGet.Client engine](#microsoftwingetclient-engine-opt-in) ran an installer, otherwise `null`); `restartRequired`; `postInstall` (`Configured`, `NotConfigured` or `Failed` when the app's post-install hook ran, otherwise `null`) and `postInstallReason` (why it is not `Configured`, or `null`) |
+| `apps` | One entry per app processed, in catalog order: `id`; `status` (`Installed`, `Skipped`, `Deferred`, `Failed`, `NotAttempted`); `reason` (why it was skipped, deferred, not attempted or failed, as the run printed it, e.g. `already installed`, `not applicable: ...`, for a deferred app `winget found no machine-wide installer for it`, `per-user app (catalog scope 'user'): ...` or `per-user setup (catalog userPhase): ...`, or, for an app the time budget did not reach, `the run's <n>-minute time budget was used up`; `null` for an installed app); `code` (the winget or installer exit code, or `null`; with the Microsoft.WinGet.Client engine, the code `winget.exe` would have returned); `codeHex` (e.g. `0x8A150102`, or `null`); `installerCode` (the installer's own exit code when the [Microsoft.WinGet.Client engine](#microsoftwingetclient-engine) ran an installer, otherwise `null`); `restartRequired`; `postInstall` (`Configured`, `NotConfigured` or `Failed` when the app's post-install hook ran, otherwise `null`) and `postInstallReason` (why it is not `Configured`, or `null`) |
 | `autoUpdates` | `status` (as in the `RESULT` line) and `version` (or `null`) |
 | `restartRequired` | The run needs a restart to finish |
 | `wingetUsable` | Result of the end-of-run winget check; `null` when it did not run or could not complete |
-| `wingetSource` | Whether winget could open its source in this run: `ok`; `unusable` (it could not at the start, exit code 2, or it stopped opening partway through the installs, so the apps left were not attempted); `unknown` (the check gave no clear answer, or did not run because the [Microsoft.WinGet.Client engine](#microsoftwingetclient-engine-opt-in) installed); `null` when the run stopped before the check |
-| `installEngine` | Which engine installed the apps: `requested` and `used` (`Cli` for `winget.exe`, `WinGetClient` for the [Microsoft.WinGet.Client engine](#microsoftwingetclient-engine-opt-in); a run that is not SYSTEM is always `Cli`), `module` (`name`, `version`, `sha256` and `engineVersion` when the module installed the apps, otherwise `null`) and `fallbackReason` (why a requested module was not used, otherwise `null`) |
+| `wingetSource` | Whether winget could open its source in this run: `ok`; `unusable` (it could not at the start, exit code 2, or it stopped opening partway through the installs, so the apps left were not attempted); `unknown` (the check gave no clear answer, or did not run because the [Microsoft.WinGet.Client engine](#microsoftwingetclient-engine) installed); `null` when the run stopped before the check |
+| `installEngine` | Which engine installed the apps: `requested` and `used` (`Cli` for `winget.exe`, `WinGetClient` for the [Microsoft.WinGet.Client engine](#microsoftwingetclient-engine); a run that is not SYSTEM is always `Cli`), `module` (`name`, `version`, `sha256` and `engineVersion` when the module installed the apps, otherwise `null`) and `fallbackReason` (why a requested module was not used, otherwise `null`) |
 | `transcriptPath` | This run's transcript, or `null` |
 | `handoff` | `null`, unless the run [handed its install over to SYSTEM](#hand-over-to-system-under-cross-user-elevation): then `to` (`SYSTEM`), `reason` (`SourceUnusable`), `exitCode` (the SYSTEM run's, or `null` when it was stopped), `recordRead` (whether the SYSTEM run's `last-run.json` could be read), `deferred` (the apps it deferred) and `transcriptPath` (its transcript, or `null`). `apps`, `counts`, `autoUpdates`, `restartRequired`, `wingetUsable` and `summaryReached` are then the SYSTEM run's |
 
@@ -1387,7 +1388,7 @@ next to its spinner, such as `Waiting for another install/uninstall to complete.
 rather than at every redraw. The per-app `winget list` checks print nothing; the source update
 prints winget's output only when it exits with an error, and the source check when winget cannot
 open the source. With the opt-in
-[Microsoft.WinGet.Client engine](#microsoftwingetclient-engine-opt-in), each install is instead a
+[Microsoft.WinGet.Client engine](#microsoftwingetclient-engine), each install is instead a
 `> Install-WinGetPackage ...` line, then the child `pwsh`'s own output, indented (at most its last
 20 lines, usually just `Microsoft.WinGet.Client Install <id>: Ok`), then one
 `WinGet client result: ...` line.
@@ -1728,7 +1729,7 @@ powershell -ExecutionPolicy Unrestricted -File .\winget-app-uninstall.ps1 -WhatI
 
 - It first sets winget up the way the installer does (as SYSTEM, with the machine-wide
   `winget.exe`; it never uses the
-  [Microsoft.WinGet.Client engine](#microsoftwingetclient-engine-opt-in), whatever
+  [Microsoft.WinGet.Client engine](#microsoftwingetclient-engine), whatever
   `WINGET_APP_SETUP_SYSTEM_ENGINE` says). When winget still cannot be used, cannot open the winget
   source for the account (see **Setting winget up**, step 3), or Group Policy turns it off, it
   removes nothing, Winget-AutoUpdate included, and exits 2: without its source, winget lists no
@@ -2030,7 +2031,7 @@ throwaway VMs by construction:
   VM, runs the SYSTEM leg's pass twice through the machine phase with
   `-SystemInstallEngine WinGetClient`
   (`e2e/Invoke-SystemInstallPass.ps1 -SystemInstallEngine WinGetClient -PassCount 2`; see
-  [Microsoft.WinGet.Client engine (opt-in)](#microsoftwingetclient-engine-opt-in)). Each pass makes
+  [Microsoft.WinGet.Client engine](#microsoftwingetclient-engine)). Each pass makes
   every check of the SYSTEM leg. On top of those, it fails unless the machine phase logged the
   request, the module was ready at its pin (`WinGet client module: ready - ` with the pin's version
   and SHA256, and no `NOT READY` line), the `Install engine:` line and `last-run.json`'s
@@ -2308,12 +2309,12 @@ They also keep the helpers the scripts share identical, keep the two phases' pin
 that every script stays ASCII-only Windows PowerShell 5.1 code. `build/Set-RmmInstallerPin.ps1`
 sets the pins.
 
-The opt-in Microsoft.WinGet.Client engine of runs as SYSTEM lives in
+The Microsoft.WinGet.Client engine of runs as SYSTEM lives in
 `WingetAppSetup/Private/WingetClientModule.ps1` (the pin, the download and its checks, and the
 script each child `pwsh` runs) and `WingetAppSetup/Private/WingetClientEngine.ps1` (the requests
 and how their results map onto winget's result codes). `build/Set-WingetClientModulePin.ps1`
 checks the pin against the PowerShell Gallery (`-Check`) or moves it (`-Write`; see
-[Microsoft.WinGet.Client engine (opt-in)](#microsoftwingetclient-engine-opt-in)).
+[Microsoft.WinGet.Client engine](#microsoftwingetclient-engine)).
 
 After changing anything under `WingetAppSetup/` or `build/fragments/`, regenerate both scripts and
 commit them with the change:
