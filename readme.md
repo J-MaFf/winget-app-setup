@@ -849,7 +849,7 @@ warned about and means `Cli`. A run that is not SYSTEM ignores the variable and 
   [Unattended runs](#unattended-runs)). After the first download, later runs use the cache. The
   module's native engine imports no Visual C++ runtime DLL, only the Universal C Runtime that
   Windows includes.
-- **Where the module comes from.** The installer downloads Microsoft.WinGet.Client 1.29.380 as its
+- **Where the module comes from.** The installer downloads Microsoft.WinGet.Client 1.30.320 as its
   `.nupkg` straight from the PowerShell Gallery. It never uses `Install-Module` and installs nothing
   into PowerShell's module folders. It checks the package's size and SHA256 against the pin in
   `Get-WingetClientModulePin` (`WingetAppSetup/Private/WingetClientModule.ps1`), extracts only the
@@ -885,7 +885,7 @@ warned about and means `Cli`. A run that is not SYSTEM ignores the variable and 
   Burn default). The module does not expose a manifest's other restart codes, so only the
   pending-restart check notices those.
 - **What it reports.** Near its start the run prints
-  `WinGet client module: ready - Microsoft.WinGet.Client 1.29.380, SHA256 <hash>, ...` (downloaded
+  `WinGet client module: ready - Microsoft.WinGet.Client 1.30.320, SHA256 <hash>, ...` (downloaded
   or from the cache) and an `Install engine:` line. A run as SYSTEM prints that line once
   `winget.exe` or the module is ready, with or without the opt-in: it names the engine, the folder
   of the engine's own logs (`WinGetCOM-*.log`, in `WinGet\defaultState` under

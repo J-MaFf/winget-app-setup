@@ -147,9 +147,9 @@
     "used": "WinGetClient",
     "module": {
       "name": "Microsoft.WinGet.Client",
-      "version": "1.29.380",
-      "sha256": "3469E5747EB6B100E51FED3F2057386B5BA60BC8955A6669B5C2EB562E316619",
-      "engineVersion": "v1.29.380"
+      "version": "1.30.320",
+      "sha256": "6CFFAC6E5DDC61D10512E9B03235DF2578825327B92A76D9B24DDF43AB33E8D9",
+      "engineVersion": "v1.30.320"
     },
     "fallbackReason": null
   },

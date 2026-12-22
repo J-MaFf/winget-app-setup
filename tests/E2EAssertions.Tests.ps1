@@ -324,11 +324,11 @@ Describe 'ConvertFrom-InstallTranscript' {
 
         $parsed.RanAsSystem | Should -BeTrue
         $parsed.InstallEngine | Should -Be 'WinGetClient'
-        $parsed.InstallEngineVersion | Should -Be '1.29.380'
-        $parsed.InstallEngineLine | Should -BeLike 'Microsoft.WinGet.Client 1.29.380 (WinGet engine v1.29.380, PowerShell 7.6.6 x64; engine log folder *'
+        $parsed.InstallEngineVersion | Should -Be '1.30.320'
+        $parsed.InstallEngineLine | Should -BeLike 'Microsoft.WinGet.Client 1.30.320 (WinGet engine v1.30.320, PowerShell 7.6.6 x64; engine log folder *'
         $parsed.WingetClientModuleReady | Should -BeTrue
-        $parsed.WingetClientModuleVersion | Should -Be '1.29.380'
-        $parsed.WingetClientModuleSha256 | Should -Be '3469E5747EB6B100E51FED3F2057386B5BA60BC8955A6669B5C2EB562E316619'
+        $parsed.WingetClientModuleVersion | Should -Be '1.30.320'
+        $parsed.WingetClientModuleSha256 | Should -Be '6CFFAC6E5DDC61D10512E9B03235DF2578825327B92A76D9B24DDF43AB33E8D9'
         $parsed.WingetClientModuleFromCache | Should -BeFalse
         $parsed.WingetClientModuleNotReadyReason | Should -BeNullOrEmpty
         $parsed.WingetClientInstallIds | Should -Be @('7zip.7zip', 'Adobe.Acrobat.Reader.64-bit', 'Git.Git', 'GlavSoft.TightVNC', 'Google.Chrome.EXE', 'Google.GoogleDrive', 'Klocman.BulkCrapUninstaller')
@@ -355,14 +355,14 @@ Describe 'ConvertFrom-InstallTranscript' {
         $parsed.InstallEngineVersion | Should -BeNullOrEmpty
         $parsed.InstallEngineLine | Should -BeLike 'winget.exe (*), not the requested Microsoft.WinGet.Client: the module is not ready: *'
         $parsed.WingetClientModuleReady | Should -BeFalse
-        $parsed.WingetClientModuleNotReadyReason | Should -Be 'downloading https://www.powershellgallery.com/api/v2/package/Microsoft.WinGet.Client/1.29.380 failed: No such host is known. (www.powershellgallery.com:443)'
+        $parsed.WingetClientModuleNotReadyReason | Should -Be 'downloading https://www.powershellgallery.com/api/v2/package/Microsoft.WinGet.Client/1.30.320 failed: No such host is known. (www.powershellgallery.com:443)'
         $parsed.WingetClientInstallIds | Should -BeNullOrEmpty
         $parsed.WingetExeInstallCount | Should -Be 7
     }
 
     It 'Reads the module''s last line, so a probe that failed after the module was ready counts' {
         $text = @(
-            'WinGet client module: ready - Microsoft.WinGet.Client 1.29.380, SHA256 3469E5747EB6B100E51FED3F2057386B5BA60BC8955A6669B5C2EB562E316619, downloaded from the PowerShell Gallery.',
+            'WinGet client module: ready - Microsoft.WinGet.Client 1.30.320, SHA256 6CFFAC6E5DDC61D10512E9B03235DF2578825327B92A76D9B24DDF43AB33E8D9, downloaded from the PowerShell Gallery.',
             'WinGet client module: NOT READY - the module''s probe failed: Get-WinGetVersion returned no version.'
         ) -join "`n"
 

@@ -670,6 +670,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The Microsoft.WinGet.Client install engine of runs as SYSTEM is pinned to 1.30.320, up from
+  1.29.380 ([#339](https://github.com/J-MaFf/winget-app-setup/issues/339)).
 - The elevated relaunch's check-and-copy command is shorter (bead wgt-gq8.48): short variable names
   and fewer spaces, with the same steps, messages and exit codes, the Ctrl+C exit-code fix of
   wgt-gq8.43 included. With `-MaxRuntimeMinutes` and `-RunDeadlineUtc` forwarded, the command now

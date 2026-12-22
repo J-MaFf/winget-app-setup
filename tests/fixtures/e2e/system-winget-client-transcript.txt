@@ -15,10 +15,10 @@ Logging this run to: C:\ProgramData\winget-app-setup\logs\install-20261006-06143
 Installer build: 1.0.0+7c2e91ab
 Starting...
 Running as SYSTEM (for example from an RMM agent): installing for the whole PC only, with the Microsoft.WinGet.Client module (requested by WINGET_APP_SETUP_SYSTEM_ENGINE), or the machine-wide winget.exe if the module is not ready. An app with no machine-wide installer is not installed: it is reported as Deferred, with how it can still be installed for the user.
-Downloading Microsoft.WinGet.Client 1.29.380 from the PowerShell Gallery...
-WinGet client module: ready - Microsoft.WinGet.Client 1.29.380, SHA256 3469E5747EB6B100E51FED3F2057386B5BA60BC8955A6669B5C2EB562E316619, downloaded from the PowerShell Gallery.
+Downloading Microsoft.WinGet.Client 1.30.320 from the PowerShell Gallery...
+WinGet client module: ready - Microsoft.WinGet.Client 1.30.320, SHA256 6CFFAC6E5DDC61D10512E9B03235DF2578825327B92A76D9B24DDF43AB33E8D9, downloaded from the PowerShell Gallery.
 Winget is available (v1.11.510): C:\Program Files\WindowsApps\Microsoft.DesktopAppInstaller_1.26.510.0_x64__8wekyb3d8bbwe\winget.exe (App Installer for this PC, 1.26.510.0).
-Install engine: Microsoft.WinGet.Client 1.29.380 (WinGet engine v1.29.380, PowerShell 7.6.6 x64; engine log folder C:\Windows\SystemTemp\WinGet\defaultState or C:\Windows\TEMP\WinGet\defaultState).
+Install engine: Microsoft.WinGet.Client 1.30.320 (WinGet engine v1.30.320, PowerShell 7.6.6 x64; engine log folder C:\Windows\SystemTemp\WinGet\defaultState or C:\Windows\TEMP\WinGet\defaultState).
 Installing the following Apps:
 7zip.7zip
 GlavSoft.TightVNC

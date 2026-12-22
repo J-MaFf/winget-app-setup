@@ -11534,11 +11534,11 @@ function Remove-WingetClientEngine {
 function Get-WingetClientModulePin {
     return @{
         Name              = 'Microsoft.WinGet.Client'
-        Version           = '1.29.380'
-        PackageUrl        = 'https://www.powershellgallery.com/api/v2/package/Microsoft.WinGet.Client/1.29.380'
-        FileName          = 'microsoft.winget.client.1.29.380.nupkg'
-        Size              = 21025850
-        Sha256            = '3469E5747EB6B100E51FED3F2057386B5BA60BC8955A6669B5C2EB562E316619'
+        Version           = '1.30.320'
+        PackageUrl        = 'https://www.powershellgallery.com/api/v2/package/Microsoft.WinGet.Client/1.30.320'
+        FileName          = 'microsoft.winget.client.1.30.320.nupkg'
+        Size              = 22398006
+        Sha256            = '6CFFAC6E5DDC61D10512E9B03235DF2578825327B92A76D9B24DDF43AB33E8D9'
         SignerCommonName  = 'Microsoft Corporation'
         Framework         = 'net8.0-windows10.0.26100.0'
         MinimumPowerShell = '7.4'
