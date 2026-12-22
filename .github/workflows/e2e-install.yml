@@ -400,6 +400,8 @@ jobs:
           # The runner is x64: Reader 64-bit must apply, Reader 32-bit and Dell Command Update must
           # not, whatever Get-OSArchitecture says (wgt-gq8.50).
           $assertArgs += @(
+            # The default engine is Microsoft.WinGet.Client; this leg keeps winget.exe covered.
+            '-SystemInstallEngine', 'Cli',
             '-ExpectOSArchitecture', 'X64',
             '-ExpectApplicable', 'Adobe.Acrobat.Reader.64-bit',
             '-ExpectNotApplicable', 'Adobe.Acrobat.Reader.32-bit,Dell.CommandUpdate.Universal'
@@ -861,7 +863,7 @@ jobs:
           if-no-files-found: warn
 
   e2e-install-system-winget-client:
-    # The SYSTEM leg with the opt-in Microsoft.WinGet.Client engine (wgt-gq8.42; see the header
+    # The SYSTEM leg with the Microsoft.WinGet.Client engine (wgt-gq8.42; see the header
     # comment), two passes on a fourth throwaway VM. Same if: as e2e-install.
     needs: changes
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.changes.result != 'success' || needs.changes.outputs.e2e == 'true') }}

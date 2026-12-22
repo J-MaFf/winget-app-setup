@@ -10844,13 +10844,14 @@ function Get-SystemInstallEngineRequest {
     $raw = [System.Environment]::GetEnvironmentVariable('WINGET_APP_SETUP_SYSTEM_ENGINE')
     $value = "$raw".Trim()
     if ($value.Length -eq 0) {
-        return [pscustomobject]@{ Engine = 'Cli'; Source = 'Default'; RawValue = $raw }
+        return [pscustomobject]@{ Engine = 'WinGetClient'; Source = 'Default'; RawValue = $raw }
     }
     if ($value -eq 'WinGetClient') {
         return [pscustomobject]@{ Engine = 'WinGetClient'; Source = 'Environment'; RawValue = $raw }
     }
     if ($value -ne 'Cli') {
-        Write-WarningMessage "WINGET_APP_SETUP_SYSTEM_ENGINE='$raw' is not Cli or WinGetClient; using winget.exe."
+        Write-WarningMessage "WINGET_APP_SETUP_SYSTEM_ENGINE='$raw' is not Cli or WinGetClient; using the default, WinGetClient."
+        return [pscustomobject]@{ Engine = 'WinGetClient'; Source = 'Default'; RawValue = $raw }
     }
     return [pscustomobject]@{ Engine = 'Cli'; Source = 'Environment'; RawValue = $raw }
 }
@@ -12579,11 +12580,11 @@ function Invoke-WingetInstall {
         $requestedEngine = $engineRequest.Engine
     }
     $script:InstallEngineRecord = New-InstallEngineRecord -Requested $requestedEngine -Used 'Cli'
-    if (-not $account.IsSystem -and $engineRequest.Engine -eq 'WinGetClient') {
+    if (-not $account.IsSystem -and $engineRequest.Engine -eq 'WinGetClient' -and $engineRequest.Source -eq 'Environment') {
         Write-Info 'WINGET_APP_SETUP_SYSTEM_ENGINE=WinGetClient applies only to runs as SYSTEM; this run uses winget.'
     }
     if ($account.IsSystem -and $requestedEngine -eq 'WinGetClient') {
-        Write-Info 'Running as SYSTEM (for example from an RMM agent): installing for the whole PC only, with the Microsoft.WinGet.Client module (requested by WINGET_APP_SETUP_SYSTEM_ENGINE), or the machine-wide winget.exe if the module is not ready. An app with no machine-wide installer is not installed: it is reported as Deferred, with how it can still be installed for the user.'
+        Write-Info 'Running as SYSTEM (for example from an RMM agent): installing for the whole PC only, with the Microsoft.WinGet.Client module, or the machine-wide winget.exe if the module is not ready. An app with no machine-wide installer is not installed: it is reported as Deferred, with how it can still be installed for the user.'
     }
     elseif ($account.IsSystem) {
         Write-Info 'Running as SYSTEM (for example from an RMM agent): installing for the whole PC only, with the winget.exe that App Installer installed for this PC. An app with no machine-wide installer is not installed: it is reported as Deferred, with how it can still be installed for the user. Microsoft does not support the winget command line as SYSTEM, so a SYSTEM run can fail where a run as a user would not.'

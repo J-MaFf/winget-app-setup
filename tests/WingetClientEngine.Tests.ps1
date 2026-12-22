@@ -99,8 +99,8 @@ Describe 'Get-SystemInstallEngineRequest (WINGET_APP_SETUP_SYSTEM_ENGINE)' {
     }
 
     It 'Reads <Value> as <Engine> from <Source>' -ForEach @(
-        @{ Value = $null; Engine = 'Cli'; Source = 'Default' }
-        @{ Value = '   '; Engine = 'Cli'; Source = 'Default' }
+        @{ Value = $null; Engine = 'WinGetClient'; Source = 'Default' }
+        @{ Value = '   '; Engine = 'WinGetClient'; Source = 'Default' }
         @{ Value = 'WinGetClient'; Engine = 'WinGetClient'; Source = 'Environment' }
         @{ Value = ' wingetclient '; Engine = 'WinGetClient'; Source = 'Environment' }
         @{ Value = 'Cli'; Engine = 'Cli'; Source = 'Environment' }
@@ -115,14 +115,15 @@ Describe 'Get-SystemInstallEngineRequest (WINGET_APP_SETUP_SYSTEM_ENGINE)' {
         Should -Invoke Write-WarningMessage -Times 0 -Exactly
     }
 
-    It 'Warns about any other value and keeps winget.exe' {
+    It 'Warns about any other value and keeps the default' {
         $env:WINGET_APP_SETUP_SYSTEM_ENGINE = 'Module'
 
         $request = Get-SystemInstallEngineRequest
 
-        $request.Engine | Should -Be 'Cli'
+        $request.Engine | Should -Be 'WinGetClient'
+        $request.Source | Should -Be 'Default'
         $request.RawValue | Should -Be 'Module'
-        Should -Invoke Write-WarningMessage -Times 1 -Exactly -ParameterFilter { $Message -eq "WINGET_APP_SETUP_SYSTEM_ENGINE='Module' is not Cli or WinGetClient; using winget.exe." }
+        Should -Invoke Write-WarningMessage -Times 1 -Exactly -ParameterFilter { $Message -eq "WINGET_APP_SETUP_SYSTEM_ENGINE='Module' is not Cli or WinGetClient; using the default, WinGetClient." }
     }
 }
 
