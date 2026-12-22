@@ -400,8 +400,6 @@ jobs:
           # The runner is x64: Reader 64-bit must apply, Reader 32-bit and Dell Command Update must
           # not, whatever Get-OSArchitecture says (wgt-gq8.50).
           $assertArgs += @(
-            # The default engine is Microsoft.WinGet.Client; this leg keeps winget.exe covered.
-            '-SystemInstallEngine', 'Cli',
             '-ExpectOSArchitecture', 'X64',
             '-ExpectApplicable', 'Adobe.Acrobat.Reader.64-bit',
             '-ExpectNotApplicable', 'Adobe.Acrobat.Reader.32-bit,Dell.CommandUpdate.Universal'
@@ -824,6 +822,8 @@ jobs:
           $null = New-Item -ItemType Directory -Path $diagnosticsDir -Force
           $passArguments = @(
             '-PreparationResultPath', (Join-Path $diagnosticsDir 'preinstalled-apps.json'),
+            # The default engine is Microsoft.WinGet.Client; this leg keeps winget.exe covered.
+            '-SystemInstallEngine', 'Cli',
             '-ExpectOSArchitecture', 'X64',
             '-ExpectApplicable', 'Adobe.Acrobat.Reader.64-bit',
             '-ExpectNotApplicable', 'Adobe.Acrobat.Reader.32-bit,Dell.CommandUpdate.Universal'
