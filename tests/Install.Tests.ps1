@@ -3295,6 +3295,9 @@ Describe 'Not-applicable gating end-to-end (issue #217)' {
 # profile, failed Windows Terminal on every run and told the technician to sign in as SYSTEM.
 Describe 'A run as SYSTEM from an RMM agent (review findings P2-24, P3-22, P3-23, P3-24)' {
     BeforeEach {
+        # These tests are about winget.exe; a run as SYSTEM defaults to the module (wgt-gq8.56).
+        $script:savedSystemEngine = $env:WINGET_APP_SETUP_SYSTEM_ENGINE
+        $env:WINGET_APP_SETUP_SYSTEM_ENGINE = 'Cli'
         Mock Write-Host { }
         Mock Test-IsAdmin { $true }
         Mock Test-IsRunningLocally { $true }
@@ -3385,6 +3388,7 @@ Describe 'A run as SYSTEM from an RMM agent (review findings P2-24, P3-22, P3-23
     }
 
     AfterEach {
+        $env:WINGET_APP_SETUP_SYSTEM_ENGINE = $script:savedSystemEngine
         $env:ProgramW6432 = $script:savedProgramW6432
         $script:MachineWingetPath = $null
     }
