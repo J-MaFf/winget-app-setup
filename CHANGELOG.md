@@ -670,6 +670,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The Endpoint Central scripts are pinned to the installer of ede8f2d, which installs with the
+  Microsoft.WinGet.Client module as SYSTEM by default.
 - Runs as SYSTEM now install with the Microsoft.WinGet.Client module by default, falling back to
   `winget.exe` when it is not ready; `WINGET_APP_SETUP_SYSTEM_ENGINE=Cli` or
   `-SystemInstallEngine Cli` selects `winget.exe`. An Endpoint Central job changes only once its
