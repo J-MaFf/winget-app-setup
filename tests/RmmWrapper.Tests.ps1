@@ -306,6 +306,59 @@ exit 9
         }
     }
 
+    # Endpoint Central copies a configuration's dependency files beside the script, so the passwords
+    # stay out of the script that each new pin replaces.
+    Context 'The TightVNC password file' {
+        BeforeEach {
+            $script:vncNames = 'WINGET_APP_SETUP_TIGHTVNC_PASSWORD', 'WINGET_APP_SETUP_TIGHTVNC_CONTROL_PASSWORD'
+            $script:savedVnc = $script:vncNames | ForEach-Object { [Environment]::GetEnvironmentVariable($_) }
+            $script:vncNames | ForEach-Object { [Environment]::SetEnvironmentVariable($_, $null) }
+            $script:vncResultPath = Join-Path $TestDrive ([guid]::NewGuid().ToString('N') + '.txt')
+            $script:vncInstaller = New-TestScript -Name 'winget-app-install.ps1' -Body @"
+param ([switch]`$NonInteractive)
+Set-Content -LiteralPath '$($script:vncResultPath)' -Value @("Password=`$env:WINGET_APP_SETUP_TIGHTVNC_PASSWORD", "ControlPassword=`$env:WINGET_APP_SETUP_TIGHTVNC_CONTROL_PASSWORD")
+exit 0
+"@
+            $script:vncInstallerSha256 = (Get-FileHash -LiteralPath $script:vncInstaller -Algorithm SHA256).Hash
+            $script:vncFile = Join-Path (New-TestFolder) 'tightvnc-passwords.txt'
+        }
+
+        AfterEach {
+            0..1 | ForEach-Object { [Environment]::SetEnvironmentVariable($script:vncNames[$_], $script:savedVnc[$_]) }
+        }
+
+        It 'Gives the installer both passwords as written, never prints them, and removes them afterwards' {
+            Set-Content -LiteralPath $script:vncFile -Value @('# comment', 'Password=pa= s$1', 'ControlPassword=ctl;`2')
+
+            Invoke-RmmMachinePhase -InstallerPath $script:vncInstaller -InstallerSha256 $script:vncInstallerSha256 -TightVncPasswordPath $script:vncFile -LogDirectory $script:logs -CopyRoot $script:copyRoot | Should -Be 0
+
+            Get-Content -LiteralPath $script:vncResultPath | Should -Be @('Password=pa= s$1', 'ControlPassword=ctl;`2')
+            $script:vncNames | ForEach-Object { [Environment]::GetEnvironmentVariable($_) | Should -BeNullOrEmpty }
+            $all = $script:lines -join "`n"
+            $all | Should -Not -Match 'pa= s|ctl;'
+            $all | Should -Match 'WINGET_APP_SETUP_TIGHTVNC_PASSWORD set from the TightVNC password file'
+        }
+
+        It 'Keeps what the job had set when the file is missing' {
+            [Environment]::SetEnvironmentVariable('WINGET_APP_SETUP_TIGHTVNC_PASSWORD', 'fromjob')
+
+            Invoke-RmmMachinePhase -InstallerPath $script:vncInstaller -InstallerSha256 $script:vncInstallerSha256 -TightVncPasswordPath $script:vncFile -LogDirectory $script:logs -CopyRoot $script:copyRoot | Should -Be 0
+
+            (Get-Content -LiteralPath $script:vncResultPath)[0] | Should -Be 'Password=fromjob'
+            [Environment]::GetEnvironmentVariable('WINGET_APP_SETUP_TIGHTVNC_PASSWORD') | Should -Be 'fromjob'
+        }
+
+        It 'Warns, without the file''s content, when it has neither line' {
+            Set-Content -LiteralPath $script:vncFile -Value 'justasecret'
+
+            Invoke-RmmMachinePhase -InstallerPath $script:vncInstaller -InstallerSha256 $script:vncInstallerSha256 -TightVncPasswordPath $script:vncFile -LogDirectory $script:logs -CopyRoot $script:copyRoot | Should -Be 0
+
+            $all = $script:lines -join "`n"
+            $all | Should -Match 'has no Password= or ControlPassword= line'
+            $all | Should -Not -Match 'justasecret'
+        }
+    }
+
     # wgt-gq8.42: Endpoint Central passes script arguments; the installer reads the engine request
     # from WINGET_APP_SETUP_SYSTEM_ENGINE, which its PowerShell 7 relaunch inherits.
     Context 'The install engine (-SystemInstallEngine)' {

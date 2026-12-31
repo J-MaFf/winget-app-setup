@@ -26,6 +26,11 @@
          WINGET_APP_SETUP_SYSTEM_ENGINE for the installer, and restores it afterwards.
       5. Exits with the installer's exit code, unchanged.
 
+    TightVNC passwords: when a file named tightvnc-passwords.txt is beside this script (in Endpoint
+    Central, a dependency file of the configuration), its Password= and ControlPassword= lines are
+    set as WINGET_APP_SETUP_TIGHTVNC_PASSWORD and _CONTROL_PASSWORD for the installer only. The file
+    is read as text, never run, and its values are never printed. See readme.md.
+
     No -Unattended switch is needed: as SYSTEM the installer is non-interactive by itself (no key
     press, --silent), it is elevated, and it installs for the whole PC only, reporting
     an app with no machine-wide installer as Deferred in last-run.json. -NonInteractive is passed
@@ -663,6 +668,52 @@ function Start-RmmTranscript {
 
 <#
 .SYNOPSIS
+    Reads the TightVNC passwords from a text file of Password= and ControlPassword= lines.
+.DESCRIPTION
+    Everything after the first '=' is the password, unchanged. Other lines are ignored. Nothing is
+    run, and no value is printed, so the file's content reaches neither the console nor the log.
+.PARAMETER Path
+    The file. Nothing is read when it is empty or does not exist.
+.RETURNS
+    [hashtable] The environment variables to set for the installer; empty when there are none.
+#>
+function Read-RmmTightVncPasswordFile {
+    param (
+        [Parameter(Mandatory = $false)]
+        [AllowEmptyString()]
+        [string]$Path
+    )
+
+    $variables = @{}
+    if ([string]::IsNullOrWhiteSpace($Path) -or -not (Test-Path -LiteralPath $Path -PathType Leaf)) {
+        return $variables
+    }
+    try {
+        $fileLines = [System.IO.File]::ReadAllLines($Path)
+    }
+    catch {
+        Write-RmmLine "The TightVNC password file $Path could not be read, so no password is passed on." 'Yellow'
+        return $variables
+    }
+    $names = @{
+        'Password'        = 'WINGET_APP_SETUP_TIGHTVNC_PASSWORD'
+        'ControlPassword' = 'WINGET_APP_SETUP_TIGHTVNC_CONTROL_PASSWORD'
+    }
+    foreach ($fileLine in $fileLines) {
+        $name, $value = $fileLine -split '=', 2
+        $name = ([string]$name).Trim()
+        if ($names.ContainsKey($name) -and -not [string]::IsNullOrEmpty($value)) {
+            $variables[$names[$name]] = $value
+        }
+    }
+    if ($variables.Count -eq 0) {
+        Write-RmmLine "The TightVNC password file $Path has no Password= or ControlPassword= line, so no password is passed on." 'Yellow'
+    }
+    return $variables
+}
+
+<#
+.SYNOPSIS
     The machine phase: gets the pinned installer, checks it and runs it, and returns its exit code.
 .DESCRIPTION
     See the script's description. Returns 5, without running anything, when it cannot run the
@@ -682,6 +733,9 @@ function Start-RmmTranscript {
 .PARAMETER SystemInstallEngine
     'Cli' or 'WinGetClient', set as WINGET_APP_SETUP_SYSTEM_ENGINE while the installer runs; empty:
     the variable is left as it is.
+.PARAMETER TightVncPasswordPath
+    The TightVNC password file (Read-RmmTightVncPasswordFile); its passwords are set in the
+    environment while the installer runs. Empty: none.
 .PARAMETER LogDirectory
     Where the transcript goes. Default: %ProgramData%\winget-app-setup\logs.
 .PARAMETER CopyRoot
@@ -732,6 +786,10 @@ function Invoke-RmmMachinePhase {
         [string]$PinnedSha256,
 
         [Parameter(Mandatory = $false)]
+        [AllowEmptyString()]
+        [string]$TightVncPasswordPath,
+
+        [Parameter(Mandatory = $false)]
         [string]$LogDirectory = (Join-Path $env:ProgramData 'winget-app-setup\logs'),
 
         [Parameter(Mandatory = $false)]
@@ -777,6 +835,7 @@ function Invoke-RmmMachinePhase {
     $copyDirectory = $null
     $engineVariableSet = $false
     $savedEngineVariable = $null
+    $savedPasswordVariables = @{}
     try {
         Write-RmmLine ('winget-app-setup RMM wrapper (machine phase): running as {0}, 64-bit process: {1}, PowerShell {2}.' -f (Get-RmmAccountName), [Environment]::Is64BitProcess, $PSVersionTable.PSVersion)
         if ($From32BitHost) {
@@ -840,6 +899,13 @@ function Invoke-RmmMachinePhase {
             [Environment]::SetEnvironmentVariable('WINGET_APP_SETUP_SYSTEM_ENGINE', $SystemInstallEngine)
             Write-RmmLine ('Install engine requested: {0} (WINGET_APP_SETUP_SYSTEM_ENGINE, read by installer builds that support it).' -f $SystemInstallEngine)
         }
+        # Environment variables, as above: never arguments, which process auditing records.
+        $passwordVariables = Read-RmmTightVncPasswordFile -Path $TightVncPasswordPath
+        foreach ($name in @($passwordVariables.Keys | Sort-Object)) {
+            $savedPasswordVariables[$name] = [Environment]::GetEnvironmentVariable($name)
+            [Environment]::SetEnvironmentVariable($name, $passwordVariables[$name])
+            Write-RmmLine "$name set from the TightVNC password file (value not shown)."
+        }
         $windowsPowerShell = Get-RmmWindowsPowerShellPath
         Write-RmmLine ('Running: {0} {1}' -f $windowsPowerShell, ($installerArguments -join ' '))
         $installerExitCode = Invoke-RmmProcess -FilePath $windowsPowerShell -ArgumentList $installerArguments
@@ -858,6 +924,9 @@ function Invoke-RmmMachinePhase {
         if ($engineVariableSet) {
             [Environment]::SetEnvironmentVariable('WINGET_APP_SETUP_SYSTEM_ENGINE', $savedEngineVariable)
         }
+        foreach ($name in @($savedPasswordVariables.Keys)) {
+            [Environment]::SetEnvironmentVariable($name, $savedPasswordVariables[$name])
+        }
         if ($copyDirectory) {
             Remove-Item -LiteralPath $copyDirectory -Recurse -Force -ErrorAction SilentlyContinue
         }
@@ -872,6 +941,10 @@ function Invoke-RmmMachinePhase {
 }
 
 if ($MyInvocation.InvocationName -ne '.') {
-    $machinePhaseExitCode = Invoke-RmmMachinePhase -ScriptPath $PSCommandPath -ForwardedArguments (ConvertTo-RmmForwardedArgument -BoundParameters $PSBoundParameters) -InstallerPath $InstallerPath -InstallerSha256 $InstallerSha256 -SkipSystemCheck:$SkipSystemCheck -From32BitHost:$From32BitHost -MaxRuntimeMinutes $MaxRuntimeMinutes -RunDeadlineUtc $RunDeadlineUtc -SystemInstallEngine $SystemInstallEngine -PinnedCommit $PinnedInstallerCommit -PinnedSha256 $PinnedInstallerSha256
+    $tightVncPasswordPath = ''
+    if ($PSScriptRoot) {
+        $tightVncPasswordPath = Join-Path $PSScriptRoot 'tightvnc-passwords.txt'
+    }
+    $machinePhaseExitCode = Invoke-RmmMachinePhase -ScriptPath $PSCommandPath -ForwardedArguments (ConvertTo-RmmForwardedArgument -BoundParameters $PSBoundParameters) -InstallerPath $InstallerPath -InstallerSha256 $InstallerSha256 -SkipSystemCheck:$SkipSystemCheck -From32BitHost:$From32BitHost -MaxRuntimeMinutes $MaxRuntimeMinutes -RunDeadlineUtc $RunDeadlineUtc -SystemInstallEngine $SystemInstallEngine -PinnedCommit $PinnedInstallerCommit -PinnedSha256 $PinnedInstallerSha256 -TightVncPasswordPath $tightVncPasswordPath
     exit ([int](@($machinePhaseExitCode)[-1]))
 }

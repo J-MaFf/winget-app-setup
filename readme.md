@@ -292,7 +292,7 @@ Where the password comes from, in this order:
 
 From an RMM tool such as Endpoint Central, set the variables in the script that starts the
 installer (it runs as SYSTEM), so the password lives in the RMM's script store, not in this
-repository. With the Endpoint Central scripts in `rmm/`, that is your uploaded copy of the machine
+repository. With the Endpoint Central scripts in `rmm/`, that is a password file attached to the machine
 phase (see [TightVNC password from Endpoint Central](#tightvnc-password-from-endpoint-central)). An
 RMM script that runs the one-liner itself looks like this:
 
@@ -1138,21 +1138,22 @@ The user phase exits with:
 
 #### TightVNC password from Endpoint Central
 
-The machine phase starts the installer as its own child process, so the installer gets the
-[TightVNC variables](#tightvnc-server-password) that the machine phase sets. Endpoint Central runs
-the file you uploaded as it is, so set them in your uploaded copy of `rmm/Invoke-WingetAppSetup.ps1`,
-right after its pin block:
+Put the passwords in a text file named `tightvnc-passwords.txt` and add it to the machine phase's
+configuration as a dependency file. Endpoint Central copies dependency files to the folder the
+script runs from. The wrapper reads the file from its own folder and sets the
+[TightVNC variables](#tightvnc-server-password) for the installer only:
 
-```powershell
-$env:WINGET_APP_SETUP_TIGHTVNC_PASSWORD = '<server password, up to 8 characters>'
-$env:WINGET_APP_SETUP_TIGHTVNC_CONTROL_PASSWORD = '<a different control password>'
+```text
+Password=<server password, up to 8 characters>
+ControlPassword=<a different control password>
 ```
 
-- Never commit that copy: this repository is public. Add the lines again to each copy with new
-  pins that you upload.
-- Everyone who can read the script in the Endpoint Central console can read the password, and
-  Script Block Logging records it too (see [TightVNC server password](#tightvnc-server-password)).
-  Limit who can see the script.
+The file is read as text and never run, everything after the first `=` is the password, and the
+wrapper never prints a value. The script holds no password, so upload a new version of it as it is.
+
+- Never commit that file: this repository is public.
+- Everyone who can read the configuration's files in the Endpoint Central console can read the
+  passwords, and a failed run may leave the file on the PC. Limit who can see it.
 - Do not pass the password as a script argument: arguments are on the process command line, which
   process auditing records.
 - The user phase does not need it: TightVNC installs for the whole PC, and the machine phase
@@ -1161,7 +1162,7 @@ $env:WINGET_APP_SETUP_TIGHTVNC_CONTROL_PASSWORD = '<a different control password
   0. Look for `"postInstall": "NotConfigured"` in `last-run.json`, or for the
   `Configuration: NOT DONE for GlavSoft.TightVNC` line in the `-rmm.log`.
 
-This has not been tried on a real PC yet, and the E2E run sets no TightVNC password.
+The dependency file has not been tried on a real PC yet, and the E2E run sets no TightVNC password.
 
 #### Fleet health probe
 
