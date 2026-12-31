@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The Endpoint Central machine phase reads the TightVNC passwords from an optional
+  `tightvnc-passwords.txt` beside it (a dependency file of the configuration), so the uploaded
+  script no longer needs password lines added to it (#347).
 - Ready for the one-liner to run from releases (#289, bead wgt-gq8.83); the readme keeps raw
   `main` until v2.0.0 is out, and its Releases section lists the switch. Under Windows PowerShell
   5.1 the bootstrap's relaunch download now tries the asset of the release of the running build's
